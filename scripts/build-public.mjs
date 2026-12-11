@@ -2,10 +2,13 @@ import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { renderTerms } from "./render-terms.mjs";
+
 const files = [
   "index.html", "robots.txt", "sitemap.xml", "llms.txt",
   "assets/hero-airport-transfer.jpg", "assets/carcargo-logo-original.png",
   "assets/carcargo-logo.png", "assets/apple-touch-icon.png", "assets/favicon.png",
+  "assets/whatsapp-qr.jpg", "assets/wechat-qr.jpg",
   "assets/carcargo-share.png", "assets/pricing.json", "assets/booking-pricing.mjs", "assets/pricing-page.mjs", "assets/pricing-locales.mjs",
 ];
 
@@ -33,10 +36,11 @@ export function renderPublicPage(html, context) {
 export async function buildPublic(root, output = join(root, "public-site"), context) {
   await mkdir(join(output, "assets"), { recursive: true });
   await verifyDirectory(output, files);
+  const terms = await renderTerms(root);
   for (const file of files) {
     const target = join(output, file);
     if (file === "index.html") {
-      await writeFile(target, renderPublicPage(await readFile(join(root, file), "utf8"), context));
+      await writeFile(target, renderPublicPage(await readFile(join(root, file), "utf8"), context).replace("<!-- ONLINE_TERMS -->", () => terms));
     } else {
       await copyFile(join(root, file), target);
     }

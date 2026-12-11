@@ -134,6 +134,24 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     assert.equal(formatBreakdown([["base", 1100], ["remote", 500]], "en"), "Base 1,100＋Remote area 500");
   });
 
+  test("v2 charter destinations quote the farthest tier and leave custom routes unpriced", () => {
+    const base = { service_type: "charter", region: "台北市中正區", vehicleClass: "small" };
+    for (const [index, tier] of pricing.charter.crossCountyDayTrip.tiers.entries()) {
+      for (const vehicleClass of ["small", "large"]) {
+        const data = { ...base, vehicleClass, charterDestination: "tier-" + index, hours: String(tier.hours) };
+        const { quote } = estimateBooking(pricing, data);
+        assert.equal(quote.estimatedPrice, tier[vehicleClass]);
+        assert.equal(quote.charterHours, tier.hours);
+        assert.match(quote.region, /→/);
+        assert.equal(estimateBooking(pricing, { ...data, mountain: "yes" }).quote.estimatedPrice, undefined);
+      }
+    }
+    for (const change of [{ charterDestination: "custom" }, { region: "基隆市" }, { vehicleClass: "lmNew" }, { hours: "4" }]) {
+      const result = estimateBooking(pricing, { ...base, hours: "8", charterDestination: "tier-0", ...change });
+      assert.equal(result.quote.estimatedPrice, undefined);
+    }
+  });
+
   test("pricing is recomputed for notification and never changes the Sheets request", async () => {
     const confirmed = "CCG-" + id;
     const s = server(() => receipt(201, "recorded", confirmed), true,
@@ -500,7 +518,52 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     assert.match(markup, /href="mailto:support@carcargo-ai\.com"/);
     const contactLinks = [...markup.matchAll(/href="((?:mailto:|https:\/\/lin\.ee)[^"]+)"/g)];
     assert.ok(contactLinks.every(([, url]) => !url.includes("?")));
-    assert.doesNotMatch(client, /\.href\s*=/);
+    assert.notEqual(p.get("booking-line").hidden, false);
+    assert.equal(p.get("booking-line").href, undefined);
+  });
+
+  test("receipt selects official support links and only a verified LINE order number in four languages", async () => {
+    const expected = {
+      line: ["line"], whatsapp: ["whatsapp"], wechat: ["wechat"], kakaotalk: ["line", "whatsapp"],
+      email: ["line", "whatsapp", "wechat"], phone: ["line", "whatsapp", "wechat"],
+    };
+    for (const lang of ["zh", "en", "jp", "kr"]) {
+      for (const [preference, visible] of Object.entries(expected)) {
+        const p = page(new Map(), data => receipt(201, "recorded", "TCCG-" + data.request_id, data.request_id),
+          { ...sample, contact_preference: preference });
+        runInContext(`setLang("${lang}")`, p.context);
+        await p.submit();
+        for (const channel of ["line", "whatsapp", "wechat"]) {
+          assert.equal(p.get("booking-" + channel + "-channel").hidden, !visible.includes(channel));
+        }
+        const line = p.get("booking-line");
+        assert.equal(line.hidden, !visible.includes("line"));
+        if (!line.hidden) assert.equal(new URL(line.href).searchParams.get("text"), "訂單 TCCG-" + p.calls[0].request_id);
+        if (preference === "kakaotalk") assert.equal(p.get("booking-contact-note").dataset.i18n, "succ_kakaotalk_note");
+        if (["email", "phone"].includes(preference)) assert.equal(p.get("booking-contact-note").dataset.i18n, "succ_contact_soon");
+        assert.ok(runInContext(`T.${lang}.succ_confirmation_required && T.${lang}.succ_whatsapp_qr && T.${lang}.succ_wechat_qr`, p.context));
+      }
+    }
+    const pending = page(new Map(), data => receipt(202, "processing", "", data.request_id),
+      { ...sample, contact_preference: "line" });
+    await pending.submit();
+    assert.equal(pending.get("booking-line-channel").hidden, false);
+    assert.equal(pending.get("booking-line").hidden, true);
+    assert.equal(pending.get("booking-line").href, "");
+  });
+
+  test("messaging IDs are required for the selected channel and retained through the existing Sheet notes mapping", async () => {
+    const confirmed = "CCG-" + id;
+    for (const [method, label, name] of [["wechat", "WeChat", "wechatId"], ["kakaotalk", "KakaoTalk", "kakaoTalkId"]]) {
+      const s = server(() => receipt(201, "recorded", confirmed), true,
+        () => Response.json({ ok: true, orderId: confirmed }));
+      assert.equal((await s.send({ ...sample, contact_preference: method })).status, 400);
+      assert.equal(s.calls.length, 0);
+      assert.equal((await s.send({ ...sample, contact_preference: method, [method + "_id"]: " mock-ID " })).status, 201);
+      await Promise.all(s.background);
+      assert.equal(s.calls[0].notes, label + " ID: mock-ID\n\n" + sample.notes);
+      assert.equal(s.notifications[0][name], "mock-ID");
+    }
   });
 
   test("only explicit Deploy Preview renders booking inputs and submission script", () => {
@@ -534,6 +597,10 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     try {
       await buildPublic(fileURLToPath(root), target);
       assert.equal((await readdir(target)).sort().join(","), "assets,index.html,llms.txt,robots.txt,sitemap.xml");
+      const html = await readFile(join(target, "index.html"), "utf8");
+      for (const locale of ["zh-TW", "en", "ja", "ko"]) assert.ok(html.includes('class="terms-language" lang="' + locale + '"'));
+      assert.equal((html.match(/class="terms-language"/g) ?? []).length, 4);
+      assert.doesNotMatch(html, /ONLINE_TERMS|terms_status/);
       await writeFile(join(target, "unexpected.private"), "");
       await assert.rejects(buildPublic(fileURLToPath(root), target), /Unexpected item/);
     } finally {

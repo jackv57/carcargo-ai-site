@@ -1,6 +1,6 @@
 import { charterOptions, districts, estimateBooking, formatBreakdown, mountainDistricts, otherRegions } from "./booking-pricing.mjs";
 
-import { airports, fareCopy, formCopy, regionLabel, vehicles } from "./pricing-locales.mjs";
+import { airports, dayTripAreas, fareCopy, formCopy, regionLabel, tripPolicy, vehicles } from "./pricing-locales.mjs";
 
 const labels = {
   "zh-TW": ["價目表","機場接送","包車","地區","車型","送機","接機","時數","超時／小時","預估費用","此地區或行程請洽客服報價","以上為預估費用，實際金額以客服確認為準。","乘客人數超過車型容量，請改選較大車型。","取消規則"],
@@ -40,10 +40,12 @@ function renderRates() {
   const view = document.querySelector("#pricing-content");
   document.querySelector("#pricing-title").textContent = t[0];
   const [lateNight, perSeat, stops, perKm, freeWait, perHour, maxPassengers,
-    scope, overtime, fuel, exclusions, combined, cancellation] = fareCopy[locale()];
+    scope, overtime, fuel, exclusions, combined] = fareCopy[locale()];
+  const [airportCancel, charterCancel, airportPayment, charterPayment, dayTrips, farthest] = tripPolicy[locale()];
+  const cross = pricing.charter.crossCountyDayTrip;
   const fields = formCopy[locale()];
   const transfer = make("details");
-  transfer.append(make("summary", t[1]));
+  transfer.append(make("summary", t[1]), make("p", airportPayment));
   for (const airport of ["TPE", "TSA"]) {
     const { greaterTaipei, otherRegions: outside } = pricing.airportTransfer;
     const rows = [["大台北", greaterTaipei[airport]], ...Object.entries(outside[airport])]
@@ -71,13 +73,18 @@ function renderRates() {
       charterOptions(pricing, pkg.vehicle).map(hours => [
         vehicleLabel(pkg.vehicle), hours, money(pkg["hours" + hours]), money(pkg["hours" + hours + "OvertimePerHour"] ?? pkg.overtimePerHour),
       ]))), make("p", overtime), make("p", fuel), make("p", exclusions),
-    make("p", combined.replace("{discount}", money(pricing.charter.pickupThenCharter.discount))));
-  view.replaceChildren(transfer, charter, make("p", t[13] + " · " + cancellation), make("p", t[11]));
+    make("p", combined.replace("{discount}", money(pricing.charter.pickupThenCharter.discount))),
+    make("p", charterPayment), make("h3", dayTrips),
+    table([farthest, t[7], vehicleLabel("small"), vehicleLabel("large")],
+      cross.tiers.map((tier, index) => [dayTripAreas[locale()][index], tier.hours, money(tier.small), money(tier.large)])),
+    make("p", t[8] + " · " + vehicleLabel("small") + " " + money(cross.overtimePerHour.small) +
+      " · " + vehicleLabel("large") + " " + money(cross.overtimePerHour.large)));
+  view.replaceChildren(transfer, charter, make("p", airportCancel), make("p", charterCancel), make("p", t[11]));
   const bookingRules = document.querySelector("#pricing-booking-rules");
   bookingRules?.replaceChildren(make("summary", fields.rules), make("p", wait),
-    make("p", overtime), make("p", exclusions));
+    make("p", overtime), make("p", exclusions), make("p", airportPayment), make("p", charterPayment));
   for (const notice of document.querySelectorAll("[data-price-cancellation]")) {
-    notice.textContent = t[13] + " · " + cancellation;
+    notice.replaceChildren(make("span", airportCancel), make("br"), make("span", charterCancel));
   }
 }
 
@@ -107,7 +114,10 @@ function configureForm(form) {
     const flightHint = document.querySelector("#flight-arrival-hint");
     flightHint.hidden = !pickup;
     flightHint.textContent = fields.arrival;
-    for (const label of form.querySelectorAll("[data-price-label]")) label.textContent = fields[label.dataset.priceLabel];
+    const [, , , , , farthest, local, custom] = tripPolicy[locale()];
+    for (const label of form.querySelectorAll("[data-price-label]")) {
+      label.textContent = label.dataset.priceLabel === "charterDestination" ? farthest : fields[label.dataset.priceLabel];
+    }
     const packages = pricing.charter.packages.map(pkg => [pkg.vehicle, vehicleLabel(pkg.vehicle)]);
     const transfers = Object.keys(pricing.vehicleClasses).map(key => [key, vehicleLabel(key)]);
     fill("airport", Object.keys(airports).map(key => [key, airportLabel(key)]));
@@ -117,7 +127,14 @@ function configureForm(form) {
       other ? fields.unlisted : fields.select);
     fill("vehicleClass", charter ? packages : transfers);
     fill("charterVehicle", packages);
-    if (charter) fill("hours", list(charterOptions(pricing, field("vehicleClass").value).map(String)));
+    setVisible("charterDestination", charter);
+    fill("charterDestination", [["local", local],
+      ...dayTripAreas[locale()].map((label, index) => ["tier-" + index, label]), ["custom", custom]]);
+    if (charter) {
+      const vehicle = field("vehicleClass").value;
+      const hours = charterOptions(pricing, vehicle, field("charterDestination").value);
+      fill("hours", list((hours.length ? hours : charterOptions(pricing, vehicle)).map(String)));
+    }
     fill("combinedHours", list(charterOptions(pricing, field("charterVehicle").value).map(String)));
     const combo = pickup && field("pickupCharter").checked;
     setVisible("airport", !charter);

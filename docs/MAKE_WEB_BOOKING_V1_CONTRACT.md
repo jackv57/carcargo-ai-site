@@ -34,7 +34,7 @@
 | `full_name` | string，必填，去除前後空白後須有內容。 |
 | `contact`、`whatsapp` | string。電話必填，WhatsApp 選填。首位可為 `+`，其後先有數字。可含空格、括號、句點及連字號，移除這些分隔符後須有 7–15 位 ASCII 數字。保留國碼和前導零。 |
 | `email` | string，必填。Function 檢查 `^[^\s@]+@[^\s@]+\.[^\s@]+$`；隔離場景宣告為 Make 的 email 型別。 |
-| `contact_preference` | string，網站必填。限 `line`、`whatsapp`、`email`、`phone`。即使偏好 WhatsApp，WhatsApp 欄位仍可省略。 |
+| `contact_preference` | string，網站必填。限 `line`、`whatsapp`、`wechat`、`kakaotalk`、`email`、`phone`。即使偏好 WhatsApp，WhatsApp 欄位仍可省略。 |
 | `flight`、`datetime`、`pickup`、`dropoff` | string，送機與接機必填，包車省略。`datetime` 由網頁的本地日期時間欄位提供，例如 `2030-01-01T10:00`，不含時區。Function 檢查非空，現場營運解讀為台灣時間。 |
 | `charter_date`、`hours` | string，包車必填，送機與接機省略。網頁日期欄位送出 `YYYY-MM-DD`，時數選單送出 `"4"` 或 `"8"`。Function 檢查非空。 |
 | `passengers`、`luggage` | string，選填。十進位數字字串，數值必須為安全整數，人數至少 1、行李至少 0。 |
@@ -189,3 +189,5 @@ Netlify Production 的 Functions scope 需要 `MAKE_ORDER_NOTIFICATION_WEBHOOK_U
 價目由 `assets/pricing.json` 提供。預覽表單和 Function 使用同一套計算規則，Function 不採用瀏覽器自報的金額。Sheets 請求及其指紋維持原契約，估價欄位只加在錄單確認後的通知。停靠里程未確認、大台北以外包車、山區包車與未列地區保留人工報價，省略 `estimatedPrice` 和 `priceBreakdown`。接機等候與包車超時依實際用車結算。
 
 接收端可使用選填的 `airport`、`vehicleClass`、`region`、`remoteSurcharge`、`childSeats`、`pickupSign`、`extraStops`、`charterHours`、`estimatedPrice` 和 `priceBreakdown`。同一 `orderId` 的重複通知仍由接收端去重。
+
+選擇 WeChat 或 KakaoTalk 時，網站必填對應的 `wechat_id` 或 `kakaotalk_id`。Function 將這個 ID 納入既有 Sheets 備註及指紋，並在確認寫入後的通知附上 `wechatId` 或 `kakaoTalkId`。Make 的聯繫方式驗證若使用允許清單，須涵蓋 `wechat` 與 `kakaotalk`。客服 URL 不帶這兩個 ID。
