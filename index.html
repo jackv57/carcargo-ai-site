@@ -52,11 +52,19 @@
     .header-content { display: flex; justify-content: space-between; align-items: center; }
     .logo { display: block; flex: 0 0 auto; }
     .brand-image { display: block; width: clamp(80px, 18vw, 108px); height: auto; }
-    .footer-logo .brand-image { width: 128px; }
+    .footer-brand { display: grid; width: 128px; }
+    .footer-brand img { grid-area: 1 / 1; display: block; width: 100%; height: auto; }
+    .footer-brand-symbol { filter: url(#footer-logo-white); clip-path: inset(0 0 34% 0); }
+    .footer-brand-wordmark { filter: url(#footer-logo-transparent); clip-path: inset(66% 0 0 0); }
     .header-content { gap: 10px; }
     #booking-fields { border: 0; min-inline-size: 0; margin: 0; padding: 0; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    #services, #booking-section, #support, #faq, #privacy-status, #terms-status { scroll-margin-top: 130px; }
+    .price-table { overflow-x: auto; margin: 0.75rem 0 1rem; }
+    .price-table table { width: 100%; border-collapse: collapse; }
+    .price-table th, .price-table td { padding: 0.5rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    #pricing-controls label[hidden] { display: none; }
+    #pricing-controls input[type="checkbox"] { width: auto; }
+    #pricing, #services, #booking-section, #support, #faq, #privacy-status, #terms-status { scroll-margin-top: 130px; }
     #booking-reference { margin: 1rem auto; text-align: center; }
     #reference-value { display: block; overflow-wrap: anywhere; margin: 0.5rem 0; }
     .policy-links { max-width: 760px; margin: auto; }
@@ -114,7 +122,8 @@
     .lang-switcher button { background: transparent; border: 1px solid var(--border-light); color: var(--text-muted); padding: 6px 12px; border-radius: 6px; cursor: pointer; margin-left: 4px; font-size: 0.85rem; transition: all 0.2s; font-weight: 500; }
     .lang-switcher button:hover { border-color: var(--primary); color: var(--primary); }
     .lang-switcher button.active { background: var(--primary); color: white; border-color: var(--primary); }
-    .dark-footer { background-color: var(--bg-dark-footer); color: var(--text-muted); padding: 80px 0 30px; margin-top: 80px; }
+    #faq { padding-bottom: 32px; }
+    .dark-footer { background-color: var(--bg-dark-footer); color: var(--text-muted); padding: 40px 0 30px; }
     .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1.5fr; gap: 40px; margin-bottom: 60px; }
     .footer-logo { color: white; font-size: 1.5rem; font-weight: 900; margin-bottom: 20px; display: inline-block;}
     .footer-col h5 { color: white; margin-bottom: 25px; font-size: 1.1rem; }
@@ -162,6 +171,7 @@
         <h1 data-i18n="hero_title">機場接送與包車旅遊</h1>
         <p class="subtitle" data-i18n="hero_subtitle">了解送機、接機與包車旅遊服務。一般問題可聯繫客服。</p>
         <div class="btn-group">
+          <a href="#pricing" class="btn secondary" data-i18n="nav_rates">查看價目</a>
           <a href="#support" class="btn" data-i18n="btn_contact">客服諮詢</a>
           <a href="https://lin.ee/qgqAwyP" target="_blank" rel="noopener" class="btn secondary" data-i18n="btn_book_line">LINE 聯絡客服</a>
         </div>
@@ -201,6 +211,13 @@
         
     </div>
 
+    <section id="pricing" class="section-padding container" aria-labelledby="pricing-title">
+      <h2 id="pricing-title" class="section-title">價目表</h2>
+      <div id="pricing-content" class="policy-links">
+        <p>請啟用 JavaScript 查看價目，或<a href="mailto:support@carcargo-ai.com">聯繫客服</a>。</p>
+      </div>
+    </section>
+    <script type="module" src="/assets/pricing-page.mjs"></script>
     <section id="support" class="section-padding container">
       <h2 class="section-title" data-i18n="announcement_title">線上預約尚未開放</h2>
       <div class="policy-links">
@@ -267,7 +284,8 @@
           
           <div id="airport-fields">
             <label data-i18n="f_flight">Flight Number</label><input type="text" name="flight" required placeholder="AA123" />
-            <label data-i18n="f_time">Pickup Date & Time</label><input type="datetime-local" name="datetime" required />
+            <label for="booking-time" data-i18n="f_time">Pickup Date & Time</label><input id="booking-time" type="datetime-local" name="datetime" required />
+            <small id="flight-arrival-hint" hidden>接機請填航班抵達時間（台灣時間） / Enter flight arrival time (Taiwan time)</small>
             <div class="grid-2">
               <div><label data-i18n="f_pickup">Pickup Location *</label><input type="text" name="pickup" required placeholder="Location/Airport" /></div>
               <div><label data-i18n="f_dropoff">Drop-off Location *</label><input type="text" name="dropoff" required placeholder="Location/Airport" /></div>
@@ -290,6 +308,26 @@
             <div><label data-i18n="f_luggage">Luggage</label><input type="number" name="luggage" min="0" placeholder="0" /></div>
           </div>
           <label data-i18n="f_notes">Notes</label><textarea name="notes" rows="3" placeholder="Special requests..."></textarea>
+          <div id="pricing-controls">
+            <div class="grid-2">
+              <label><span data-price-label="airport">機場 / Airport</span><select name="airport"><option value="TPE">TPE 桃園</option><option value="TSA">TSA 松山</option></select></label>
+              <label><span data-price-label="regionScope">區域 / Area</span><select name="regionScope"><option value="taipei">大台北 / Greater Taipei</option><option value="other">其他地區 / Other areas</option></select></label>
+              <label><span data-price-label="region">地區 / District</span><select name="region"></select></label>
+              <label><span data-price-label="vehicleClass">車型 / Vehicle</span><select name="vehicleClass"></select></label>
+              <label hidden><input name="mountain" type="checkbox" value="yes" disabled /><span data-price-label="mountain"> 山區路段 / Mountain route</span></label>
+              <label><span data-price-label="childSeats">兒童座椅 / Child seats</span><input name="childSeats" type="number" min="0" step="1" value="0" /></label>
+              <label hidden><input name="pickupSign" type="checkbox" value="yes" disabled /><span data-price-label="pickupSign"> 舉牌 / Pickup sign</span></label>
+              <label hidden><input name="pickupCharter" type="checkbox" value="yes" disabled /><span data-price-label="pickupCharter"> 接機接續包車 / Charter after pickup</span></label>
+              <label hidden><span data-price-label="charterVehicle">包車車型 / Charter vehicle</span><select name="charterVehicle" disabled></select></label>
+              <label hidden><span data-price-label="combinedHours">接續包車時數 / Charter hours</span><select name="combinedHours" disabled></select></label>
+              <label><input name="hasStops" type="checkbox" value="yes" /><span data-price-label="hasStops"> 有停靠點（費用由客服確認） / Stops (staff quote)</span></label>
+              <label hidden><span data-price-label="extraStops">停靠地址（以「；」分隔） / Stop addresses</span><textarea name="extraStops" maxlength="600" disabled></textarea></label>
+            </div>
+            <p id="booking-estimate" aria-live="polite"></p>
+            <p id="pricing-disclaimer">以上為預估費用，實際金額以客服確認為準。</p>
+            <details id="pricing-booking-rules"><summary>費用規則 / Fare rules</summary></details>
+            <p data-price-cancellation></p>
+          </div>
           <button type="submit" class="btn" style="width: 100%;" data-i18n="btn_submit">Submit Booking</button>
           <p id="booking-error" role="alert" hidden></p>
           </fieldset>
@@ -305,6 +343,7 @@
         <p data-i18n="succ_status">Booking status: Pending manual confirmation. This receipt does not confirm a vehicle assignment, an approved booking, or a rental agreement.</p>
         <p id="booking-processing" data-i18n="succ_processing">Your details are being processed. Your order number is not yet confirmed.</p>
         <button id="booking-retry" class="btn" type="button" hidden data-i18n="succ_retry">Return to the form to retry</button>
+        <p data-price-cancellation></p>
         <div class="booking-links">
           <a id="booking-line" href="https://lin.ee/qgqAwyP" target="_blank" rel="noopener noreferrer" data-i18n="succ_line">Contact us on LINE</a>
           <a id="booking-mail" href="mailto:support@carcargo-ai.com" data-i18n="succ_mail">Contact us by email</a>
@@ -338,10 +377,25 @@
   </main>
   
   <footer class="dark-footer">
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <defs>
+          <filter id="footer-logo-white" color-interpolation-filters="sRGB">
+            <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -3 -3 -3 0 8" />
+          </filter>
+          <filter id="footer-logo-transparent" color-interpolation-filters="sRGB">
+            <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -3 -3 -3 0 8" />
+          </filter>
+        </defs>
+      </svg>
       <div class="container">
           <div class="footer-grid">
               <div class="footer-col">
-                  <a href="/" class="footer-logo"><img class="brand-image" src="assets/carcargo-logo.png" width="256" height="192" alt="CAR CAR GO" loading="lazy" decoding="async" /></a>
+                  <a href="/" class="footer-logo" aria-label="CAR CAR GO">
+                    <span class="footer-brand">
+                      <img class="footer-brand-symbol" src="assets/carcargo-logo.png" width="256" height="192" alt="" loading="lazy" decoding="async" />
+                      <img class="footer-brand-wordmark" src="assets/carcargo-logo.png" width="256" height="192" alt="" loading="lazy" decoding="async" />
+                    </span>
+                  </a>
                   <p data-i18n="hero_title">機場接送與包車旅遊</p>
               </div>
               <div class="footer-col">
@@ -428,6 +482,7 @@
         sec_trip: "行程資訊",
         f_flight: "航班編號",
         f_time: "接送時間",
+        nav_rates: "查看價目",
         f_pickup: "上車地點 *",
         f_dropoff: "下車地點 *",
         f_c_date: "包車日期",
@@ -506,6 +561,7 @@
         sec_trip: "Trip Details",
         f_flight: "Flight No.",
         f_time: "Pickup Time",
+        nav_rates: "View rates",
         f_pickup: "Pickup Loc *",
         f_dropoff: "Drop-off Loc *",
         f_c_date: "Date",
@@ -584,6 +640,7 @@
         sec_trip: "行程",
         f_flight: "便名",
         f_time: "日時",
+        nav_rates: "料金を見る",
         f_pickup: "乗車地 *",
         f_dropoff: "降車地 *",
         f_c_date: "日付",
@@ -662,6 +719,7 @@
         sec_trip: "일정",
         f_flight: "편명",
         f_time: "시간",
+        nav_rates: "요금 보기",
         f_pickup: "승차 *",
         f_dropoff: "하차 *",
         f_c_date: "날짜",
