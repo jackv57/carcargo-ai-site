@@ -4,7 +4,7 @@
 
 ## 請求
 
-瀏覽器對同網域 `POST /.netlify/functions/submit`，使用 `Content-Type: application/json`，JSON 根節點為物件，請求上限為 16,384 UTF-8 bytes。瀏覽器送出預約欄位和 `request_id`；包車另外送出 `areas`。Function 驗證、正規化並自行計算 `request_fingerprint`，再以 HTTPS POST JSON 送到 Make。下例為 **Function → Make** 的虛構接機資料，指紋對應此範例內容。
+瀏覽器對同網域 `POST /.netlify/functions/submit`，使用 `Content-Type: application/json`，JSON 根節點為物件，請求上限為 16,384 UTF-8 bytes。瀏覽器送出預約欄位和 `request_id`；包車另外送出 `areas` 和 `charter_pickup`。Function 驗證、正規化並自行計算 `request_fingerprint`，再以 HTTPS POST JSON 送到 Make。下例為 **Function → Make** 的虛構接機資料，指紋對應此範例內容。
 
 ```json
 {
@@ -174,3 +174,12 @@ curl -sS -i -H 'Content-Type: application/json' --data '{}' "${PREVIEW_ORIGIN}/.
 3. **檢查 Preview。** 只有 Preview 出現測試表單及四語「勿輸入真實旅客資料」警語。關閉 JavaScript 後所有輸入與送出控制均保持停用。欄位與回執用 Mock 核對。對已授權的 Preview 可探測 GET 405 與空 JSON 400，不送出有效資料。
 4. **檢查正式後端。** 保持 `BOOKING_PRODUCTION_ENABLED` 未設定或停用。Function 以 Netlify 執行階段 `context.deploy.context` 驗證情境。正式停用或未知情境的 POST 直接回 503，在讀取正文或 Webhook 設定前結束。另行批准發布後，可先用 GET 及空 JSON 確認正式 Function 路由與 503 門檻，禁止用真實旅客資料探測。
 5. **切換至正式收單。** 這次的正式建置始終只展示。第二階段須提供已核准的個資告知、服務條款、合作租賃業者責任資訊與人工接單驗收結果，再審核包含正式表單及適用文字的發布版本。取得另行授權後才可設定 Production Functions 的 `BOOKING_PRODUCTION_ENABLED=true`，依既有部署流程發布。保留 Preview 及正式接收端與指紋各自隔離。僅修改前端不能打開後端；僅設定後端開關也不會使本版展示頁出現表單。
+## 寫入確認後的訂單通知
+
+Production Function 收到合約定義的 `201 recorded` 或 `200 recorded`，並驗證 `request_id` 與正式 `order_id` 後，才用原訂單編號 POST 到獨立 Make 通知接收端。瀏覽器收到的錄單回執沿用原合約。相同訂單再次取得 `200 recorded` 時，通知接收端以 `orderId` 去重。Function 透過 Netlify `context.waitUntil()` 在背景執行通知，預約回執可先返回。通知每次只嘗試一次，期限為八秒。超時、HTTP 錯誤或異常回執只記錄固定事件名稱及適用的 HTTP 狀態碼。
+
+Netlify Production 的 Functions scope 需要 `MAKE_ORDER_NOTIFICATION_WEBHOOK_URL` 和 `MAKE_ORDER_NOTIFICATION_SECRET`。Deploy Preview 不讀取這兩項設定。設定及填單內容不得進 Git、公開建置檔或日誌。正式收單開關沿用原本設定。
+
+包車表單新增上車地點，瀏覽器以 `charter_pickup` 傳入，Function 正規化為既有 Make 欄位 `pickup`，並將欄位納入預約指紋。舊請求缺少上車地點時維持原錄單行為，通知會略過並記錄 `booking_notification_invalid_fields`。接送機的 `datetime` 以台灣本地時間原樣傳送。
+
+如另行安排實際接收端測試，使用隔離接收端與合成資料，且 `orderId` 必須以 `TEST` 開頭。網站正式錄單通知只使用 Sheets 回執中的正式編號。

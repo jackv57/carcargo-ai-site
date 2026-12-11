@@ -8,6 +8,8 @@ const requiredBaseFields = ["service_type", "full_name", "email", "contact", "co
 const requiredAirportFields = ["flight", "datetime", "pickup", "dropoff"];
 const requiredCharterFields = ["charter_date", "hours", "areas"];
 const allowedServiceTypes = new Set(["dropoff", "pickup", "charter"]);
+const notificationServices = { dropoff: "airport_dropoff", pickup: "airport_pickup", charter: "charter" } as const;
+const makeWebhook = /^https:\/\/hook\.[a-z0-9-]+\.make\.com\/[A-Za-z0-9]+$/;
 const allowedContactMethods = new Set(["line", "whatsapp", "email", "phone"]);
 const inFlight = new Map<string, { payload: string; result: Promise<Response> }>();
 
@@ -18,7 +20,62 @@ function validPhone(value: string) {
   return /^\+?[0-9][0-9 ().-]*$/.test(value) && /^\+?\d{7,15}$/.test(value.replace(/[ ().-]/g, ""));
 }
 
-async function sendToMake(url: string, payload: string, requestId: string) {
+async function notifyRecordedOrder(form: URLSearchParams, orderId: string, bookingUrl: string, previewPin?: string) {
+  const url = Netlify.env.get("MAKE_ORDER_NOTIFICATION_WEBHOOK_URL")?.trim();
+  const secret = Netlify.env.get("MAKE_ORDER_NOTIFICATION_SECRET");
+  if (!url && !secret) return;
+  if (!url || !secret || !makeWebhook.test(url) || url === bookingUrl ||
+      createHash("sha256").update(url).digest("hex") === previewPin) {
+    console.warn("booking_notification_invalid_config");
+    return;
+  }
+
+  const service = notificationServices[form.get("service_type") as keyof typeof notificationServices];
+  const pickup = form.get("pickup");
+  const date = form.get("charter_date");
+  const hours = form.get("hours");
+  const datetime = form.get("datetime");
+  const dropoff = form.get("dropoff");
+  if (!pickup || (service === "charter"
+    ? !date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !hours || !/^[1-9]\d*$/.test(hours) || !Number.isSafeInteger(Number(hours))
+    : !datetime || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(datetime) || !dropoff)) {
+    console.warn("booking_notification_invalid_fields");
+    return;
+  }
+
+  const optional = (name: string) => form.get(name) ?? undefined;
+  const count = (name: string) => form.has(name) ? Number(form.get(name)) : undefined;
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      redirect: "error",
+      signal: AbortSignal.timeout(8_000),
+      body: JSON.stringify({
+        secret, orderId, service, pickup,
+        ...(service === "charter"
+          ? { charterDate: date, charterHours: Number(hours) }
+          : { datetime, dropoff, flight: optional("flight") }),
+        customerName: form.get("full_name"), customerPhone: optional("contact"),
+        whatsapp: optional("whatsapp"), email: optional("email"), contactPref: optional("contact_preference"),
+        passengers: count("passengers"), luggage: count("luggage"), notes: optional("notes"), source: "website",
+      }),
+    });
+    if (response.status !== 200) {
+      console.warn("booking_notification_http_error", response.status);
+      return;
+    }
+    const reply = await response.json();
+    if (reply?.ok !== true || (reply.orderId !== orderId &&
+        !(reply.duplicate === true && reply.orderId === undefined))) {
+      console.warn("booking_notification_invalid_receipt");
+    }
+  } catch {
+    console.warn("booking_notification_delivery_unknown");
+  }
+}
+
+async function sendToMake(url: string, payload: string, requestId: string, afterRecorded: (orderId: string) => void) {
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -39,6 +96,11 @@ async function sendToMake(url: string, payload: string, requestId: string) {
     }
     if ((code === 200 || code === 201) && receipt.status === "recorded" &&
         (receipt.order_id === `CCG-${requestId}` || receipt.order_id === `TCCG-${requestId}`)) {
+      try {
+        afterRecorded(receipt.order_id);
+      } catch {
+        console.warn("booking_notification_failed");
+      }
       return json({ code, status: "recorded", request_id: requestId, order_id: receipt.order_id }, code);
     }
     if (receipt.order_id === "" && ((code === 202 && receipt.status === "processing") ||
@@ -51,7 +113,10 @@ async function sendToMake(url: string, payload: string, requestId: string) {
   }
 }
 
-export default async (request: Request, context?: { deploy?: { context?: string } }) => {
+export default async (request: Request, context?: {
+  deploy?: { context?: string };
+  waitUntil?: (work: Promise<void>) => void;
+}) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const deployContext = context?.deploy?.context;
@@ -90,8 +155,10 @@ export default async (request: Request, context?: { deploy?: { context?: string 
     ...(serviceType === "charter" ? requiredCharterFields : requiredAirportFields),
   ];
   const form = new URLSearchParams();
-  for (const key of [...required, "whatsapp", "passengers", "luggage", "notes"]) {
-    const value = incoming[key];
+  const optional = ["whatsapp", "passengers", "luggage", "notes"];
+  if (serviceType === "charter") optional.push("pickup");
+  for (const key of [...required, ...optional]) {
+    const value = incoming[serviceType === "charter" && key === "pickup" ? "charter_pickup" : key];
     if (value === undefined) continue;
     if (typeof value !== "string") return json({ error: "invalid_fields" }, 400);
     const normalized = value.replace(/\r\n?/g, "\n").normalize("NFC").trim();
@@ -124,7 +191,7 @@ export default async (request: Request, context?: { deploy?: { context?: string 
   const url = Netlify.env.get(preview ? "MAKE_PREVIEW_WEBHOOK_URL" : "MAKE_WEBHOOK_URL")?.trim();
   const pin = Netlify.env.get(preview ? "MAKE_PREVIEW_WEBHOOK_SHA256" : "MAKE_4066738_WEBHOOK_SHA256");
   // Require canonical Make host casing so the same receiver cannot have two URL digests.
-  if (!url || !/^https:\/\/hook\.[a-z0-9-]+\.make\.com\/[A-Za-z0-9]+$/.test(url) ||
+  if (!url || !makeWebhook.test(url) ||
       createHash("sha256").update(url).digest("hex") !== pin) {
     return json({ error: "booking_unavailable" }, 503);
   }
@@ -150,7 +217,16 @@ export default async (request: Request, context?: { deploy?: { context?: string 
   if (!booking) {
     booking = {
       payload,
-      result: sendToMake(url, payload, requestId).finally(() => inFlight.delete(inFlightKey)),
+      result: sendToMake(url, payload, requestId, (orderId) => {
+        if (!preview && orderId.startsWith("CCG-")) {
+          if (!context?.waitUntil) {
+            console.warn("booking_notification_background_unavailable");
+            return;
+          }
+          context.waitUntil(Promise.resolve().then(() => notifyRecordedOrder(form, orderId, url, otherPin))
+            .catch(() => console.warn("booking_notification_failed")));
+        }
+      }).finally(() => inFlight.delete(inFlightKey)),
     };
     inFlight.set(inFlightKey, booking);
   }

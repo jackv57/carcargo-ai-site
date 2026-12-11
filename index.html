@@ -281,6 +281,7 @@
               <option value="4" data-i18n="opt_4h">Half-day (4 Hours)</option>
               <option value="8" data-i18n="opt_8h">Full-day (8 Hours)</option>
             </select>
+            <label data-i18n="f_pickup">Pickup Location *</label><input type="text" name="charter_pickup" />
             <label data-i18n="f_c_plan">Planned Areas</label><input type="text" name="areas" placeholder="City Tour..." />
           </div>
           
@@ -725,6 +726,7 @@
       });
       charterFields.querySelector('input[name="charter_date"]').required = !airportRequired;
       charterFields.querySelector('input[name="areas"]').required = !airportRequired;
+      charterFields.querySelector('input[name="charter_pickup"]').required = !airportRequired;
     }
     setFieldRequirements(hiddenInput.value);
     

@@ -18,6 +18,7 @@ const sample = {
 const previewUrl = "https://" + "hook.us2.make.com" + "/" + "mockPreview";
 const order = "TCCG-" + id;
 const url = "https://" + "hook.us2.make.com" + "/" + "mockOnly";
+const notificationUrl = "https://hook.us2.make.com/mockNotification";
 const receipt = (code, status, orderId = "", requestId = id) =>
   Response.json({ code, status, order_id: orderId, request_id: requestId }, { status: code });
 
@@ -32,25 +33,124 @@ export async function runTests(root = new URL("../", import.meta.url)) {
   const tests = [];
   const test = (name, fn) => tests.push([name, fn]);
 
-  function server(upstream = () => receipt(201, "recorded", order), pin = true) {
+  function server(upstream = () => receipt(201, "recorded", order), pin = true, notify) {
     const calls = [];
     const targets = [];
     const envReads = [];
+    const notifications = [];
+    const background = [];
+    const timeouts = [];
     const values = { MAKE_WEBHOOK_URL: url, BOOKING_PRODUCTION_ENABLED: "true" };
     if (pin) values.MAKE_4066738_WEBHOOK_SHA256 = createHash("sha256").update(url).digest("hex");
     const submit = build(createHash, { env: { get: name => { envReads.push(name); return values[name]; } } }, (target, options) => {
-      assert.ok([url, previewUrl].includes(target));
+      assert.ok([url, previewUrl, notificationUrl].includes(target));
       assert.equal(options.headers["Content-Type"], "application/json");
       assert.equal(options.redirect, "error");
       const data = JSON.parse(options.body);
+      if (target === notificationUrl) {
+        notifications.push(data);
+        return notify(data);
+      }
       calls.push(data);
       targets.push(target);
       return upstream(data, options);
-    }, { timeout: ms => { assert.equal(ms, 12_000); return AbortSignal.timeout(10); } });
-    return { calls, targets, values, envReads, submit, send: (data = sample, context = { deploy: { context: "production" } }) => submit(new Request("http://localhost/submit", {
+    }, { timeout: ms => { timeouts.push(ms); return AbortSignal.timeout(10); } });
+    if (notify) Object.assign(values, {
+      MAKE_ORDER_NOTIFICATION_WEBHOOK_URL: notificationUrl, MAKE_ORDER_NOTIFICATION_SECRET: "mock-secret",
+    });
+    return { calls, targets, notifications, values, envReads, background, timeouts, submit, send: (data = sample, context = {
+      deploy: { context: "production" }, waitUntil: work => { background.push(work); },
+    }) => submit(new Request("http://localhost/submit", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
     }), context) };
   }
+
+  test("booking receipt returns while the eight-second notification is pending", async () => {
+    const confirmed = "CCG-" + id;
+    const { promise, resolve } = Promise.withResolvers();
+    const s = server(() => receipt(201, "recorded", confirmed), true, () => promise);
+    try {
+      const booking = await Promise.race([
+        s.send(),
+        new Promise(resolveTimeout => setTimeout(resolveTimeout, 100, null).unref()),
+      ]);
+      assert.equal(booking?.status, 201);
+      assert.deepEqual(s.timeouts, [12_000, 8_000]);
+      assert.equal(s.background.length, 1);
+    } finally {
+      resolve(Response.json({ ok: true, orderId: confirmed }));
+      await Promise.all(s.background);
+    }
+  });
+
+  test("sends the confirmed Sheets order with the agreed field names and Taiwan local time", async () => {
+    const confirmed = "CCG-" + id;
+    let upstreamReady = false;
+    const s = server(() => {
+      upstreamReady = true;
+      return receipt(201, "recorded", confirmed);
+    }, true, () => {
+      assert.equal(upstreamReady, true);
+      return Response.json({ ok: true, orderId: confirmed });
+    });
+    assert.equal((await s.send()).status, 201);
+    assert.deepEqual(s.notifications, [{
+      secret: "mock-secret", orderId: confirmed, service: "airport_pickup",
+      datetime: sample.datetime, flight: sample.flight, pickup: sample.pickup, dropoff: sample.dropoff,
+      customerName: sample.full_name, customerPhone: sample.contact, whatsapp: sample.whatsapp,
+      email: sample.email, contactPref: "whatsapp", passengers: 2, luggage: 0, notes: sample.notes, source: "website",
+    }]);
+  });
+  test("recovered Sheets orders and charter bookings notify with the original number", async () => {
+    const confirmed = "CCG-" + id;
+    const s = server(() => receipt(200, "recorded", confirmed), true,
+      () => Response.json({ ok: true, duplicate: true }));
+    assert.equal((await s.send({ ...sample, service_type: "charter", charter_date: "2030-01-01", hours: "4",
+      areas: "Mock City", charter_pickup: "Mock Meeting Point" })).status, 200);
+    assert.equal(s.calls[0].pickup, "Mock Meeting Point");
+    assert.equal(s.notifications[0].orderId, confirmed);
+    assert.equal(s.notifications[0].service, "charter");
+    assert.equal(s.notifications[0].pickup, "Mock Meeting Point");
+    assert.equal(s.notifications[0].charterDate, "2030-01-01");
+    assert.equal(s.notifications[0].charterHours, 4);
+    assert.equal("datetime" in s.notifications[0], false);
+  });
+  test("notification failure preserves the booking receipt and logs only a status", async () => {
+    const confirmed = "CCG-" + id;
+    const logs = [];
+    const warn = console.warn;
+    console.warn = (...args) => logs.push(args);
+    try {
+      for (const status of [400, 401]) {
+        const s = server(() => receipt(201, "recorded", confirmed), true,
+          () => Response.json({ errors: ["mock private details"] }, { status }));
+        const result = await s.send();
+        await Promise.all(s.background);
+        assert.equal(result.status, 201);
+        assert.equal((await result.json()).order_id, confirmed);
+        assert.equal(s.notifications.length, 1);
+      }
+      const s = server(() => receipt(201, "recorded", confirmed), true, () => { throw Error("mock private details"); });
+      assert.equal((await s.send()).status, 201);
+      await Promise.all(s.background);
+      assert.deepEqual(logs, [["booking_notification_http_error", 400], ["booking_notification_http_error", 401],
+        ["booking_notification_delivery_unknown"]]);
+    } finally {
+      console.warn = warn;
+    }
+  });
+  test("no notification before a verified Sheets receipt or from preview", async () => {
+    for (const response of [receipt(202, "processing"), receipt(409, "conflict"), receipt(201, "recorded", "unverified")]) {
+      const s = server(() => response, true, () => assert.fail("unexpected notification"));
+      await s.send();
+      assert.equal(s.notifications.length, 0);
+    }
+    const s = server(() => receipt(201, "recorded", "CCG-" + id), true, () => assert.fail("preview notification"));
+    s.values.MAKE_PREVIEW_WEBHOOK_URL = previewUrl;
+    s.values.MAKE_PREVIEW_WEBHOOK_SHA256 = createHash("sha256").update(previewUrl).digest("hex");
+    assert.equal((await s.send(sample, { deploy: { context: "deploy-preview" } })).status, 201);
+    assert.equal(s.envReads.includes("MAKE_ORDER_NOTIFICATION_SECRET"), false);
+  });
 
   test("pin is required and mismatches fail closed", async () => {
     const s = server(undefined, false);
