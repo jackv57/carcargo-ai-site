@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import pricing from "../../assets/pricing.json" with { type: "json" };
+import { estimateBooking } from "../../assets/booking-pricing.mjs";
 
 declare const Netlify: {
   env: { get(name: string): string | undefined };
@@ -20,7 +22,8 @@ function validPhone(value: string) {
   return /^\+?[0-9][0-9 ().-]*$/.test(value) && /^\+?\d{7,15}$/.test(value.replace(/[ ().-]/g, ""));
 }
 
-async function notifyRecordedOrder(form: URLSearchParams, orderId: string, bookingUrl: string, previewPin?: string) {
+async function notifyRecordedOrder(form: URLSearchParams, orderId: string, bookingUrl: string, previewPin: string | undefined,
+  priceQuote: Record<string, unknown>) {
   const url = Netlify.env.get("MAKE_ORDER_NOTIFICATION_WEBHOOK_URL")?.trim();
   const secret = Netlify.env.get("MAKE_ORDER_NOTIFICATION_SECRET");
   if (!url && !secret) return;
@@ -59,6 +62,7 @@ async function notifyRecordedOrder(form: URLSearchParams, orderId: string, booki
         customerName: form.get("full_name"), customerPhone: optional("contact"),
         whatsapp: optional("whatsapp"), email: optional("email"), contactPref: optional("contact_preference"),
         passengers: count("passengers"), luggage: count("luggage"), notes: optional("notes"), source: "website",
+        ...priceQuote,
       }),
     });
     if (response.status !== 200) {
@@ -209,6 +213,15 @@ export default async (request: Request, context?: {
     request_fingerprint: requestFingerprint,
     ...Object.fromEntries(form),
   });
+  const pricingFields = new URLSearchParams(form);
+  for (const name of ["airport", "vehicleClass", "region", "mountain", "childSeats", "pickupSign",
+    "hasStops", "extraStops", "pickupCharter", "charterVehicle", "combinedHours"]) {
+    const value = incoming[name];
+    if (typeof value === "string" && value.length <= 600) pricingFields.set(name, value.trim());
+  }
+  const priceQuote = pricingFields.has("vehicleClass")
+    ? estimateBooking(pricing, Object.fromEntries(pricingFields)).quote
+    : {};
   const inFlightKey = deployContext + ":" + requestId;
   let booking = inFlight.get(inFlightKey);
   if (booking && booking.payload !== payload) {
@@ -223,7 +236,7 @@ export default async (request: Request, context?: {
             console.warn("booking_notification_background_unavailable");
             return;
           }
-          context.waitUntil(Promise.resolve().then(() => notifyRecordedOrder(form, orderId, url, otherPin))
+          context.waitUntil(Promise.resolve().then(() => notifyRecordedOrder(form, orderId, url, otherPin, priceQuote))
             .catch(() => console.warn("booking_notification_failed")));
         }
       }).finally(() => inFlight.delete(inFlightKey)),

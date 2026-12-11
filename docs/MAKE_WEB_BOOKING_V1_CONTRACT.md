@@ -183,3 +183,9 @@ Netlify Production 的 Functions scope 需要 `MAKE_ORDER_NOTIFICATION_WEBHOOK_U
 包車表單新增上車地點，瀏覽器以 `charter_pickup` 傳入，Function 正規化為既有 Make 欄位 `pickup`，並將欄位納入預約指紋。舊請求缺少上車地點時維持原錄單行為，通知會略過並記錄 `booking_notification_invalid_fields`。接送機的 `datetime` 以台灣本地時間原樣傳送。
 
 如另行安排實際接收端測試，使用隔離接收端與合成資料，且 `orderId` 必須以 `TEST` 開頭。網站正式錄單通知只使用 Sheets 回執中的正式編號。
+
+## 價目與估價通知
+
+價目由 `assets/pricing.json` 提供。預覽表單和 Function 使用同一套計算規則，Function 不採用瀏覽器自報的金額。Sheets 請求及其指紋維持原契約，估價欄位只加在錄單確認後的通知。停靠里程未確認、大台北以外包車、山區包車與未列地區保留人工報價，省略 `estimatedPrice` 和 `priceBreakdown`。接機等候與包車超時依實際用車結算。
+
+接收端可使用選填的 `airport`、`vehicleClass`、`region`、`remoteSurcharge`、`childSeats`、`pickupSign`、`extraStops`、`charterHours`、`estimatedPrice` 和 `priceBreakdown`。同一 `orderId` 的重複通知仍由接收端去重。

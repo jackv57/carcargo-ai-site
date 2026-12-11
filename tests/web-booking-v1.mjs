@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { buildPublic, renderPublicPage } from "../scripts/build-public.mjs";
 import { stripTypeScriptTypes } from "node:module";
 import { createContext, runInContext, runInThisContext } from "node:vm";
+import { estimateBooking } from "../assets/booking-pricing.mjs";
+import pricing from "../assets/pricing.json" with { type: "json" };
 
 const id = "b02f5770-057f-4d31-8b73-a2a3d2ece8e8";
 const sample = {
@@ -25,8 +27,8 @@ const receipt = (code, status, orderId = "", requestId = id) =>
 export async function runTests(root = new URL("../", import.meta.url)) {
   const file = name => readFile(new URL(name, root), "utf8");
   const source = stripTypeScriptTypes(await file("netlify/functions/submit.mts"));
-  const build = runInThisContext("(createHash, Netlify, fetch, AbortSignal) => {" +
-    source.replace(/^import[^\n]+\n/, "").replace("export default", "return") + "}");
+  const build = runInThisContext("(createHash, Netlify, fetch, AbortSignal, pricing, estimateBooking) => {" +
+    source.replace(/^import[^\n]+\n/gm, "").replace("export default", "return") + "}");
   const markup = await file("index.html");
   const scripts = html => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, body]) => body).join("\n");
   const client = scripts(renderPublicPage(markup, "deploy-preview"));
@@ -54,7 +56,7 @@ export async function runTests(root = new URL("../", import.meta.url)) {
       calls.push(data);
       targets.push(target);
       return upstream(data, options);
-    }, { timeout: ms => { timeouts.push(ms); return AbortSignal.timeout(10); } });
+    }, { timeout: ms => { timeouts.push(ms); return AbortSignal.timeout(10); } }, pricing, estimateBooking);
     if (notify) Object.assign(values, {
       MAKE_ORDER_NOTIFICATION_WEBHOOK_URL: notificationUrl, MAKE_ORDER_NOTIFICATION_SECRET: "mock-secret",
     });
@@ -81,6 +83,49 @@ export async function runTests(root = new URL("../", import.meta.url)) {
       resolve(Response.json({ ok: true, orderId: confirmed }));
       await Promise.all(s.background);
     }
+  });
+
+  test("approved fare examples and surcharge boundaries", () => {
+    const base = { airport: "TPE", region: "台北市中正區", vehicleClass: "small", service_type: "dropoff" };
+    const examples = [
+      [{}, 1100],
+      [{ service_type: "pickup", vehicleClass: "large" }, 1600],
+      [{ region: "新北市金山區" }, 1600],
+      [{ airport: "TSA", region: "新北市烏來區", vehicleClass: "large" }, 1400],
+      [{ airport: "TSA", service_type: "pickup", vehicleClass: "importedLarge" }, 1400],
+      [{ region: "台中" }, 2200],
+      [{ region: "高雄", service_type: "pickup", vehicleClass: "large" }, 6300],
+      [{ service_type: "pickup", datetime: "2026-12-15T02:00", pickupSign: "yes", childSeats: "2" }, 1800],
+      [{ service_type: "charter", vehicleClass: "large", hours: "8" }, 5500],
+      [{ service_type: "pickup", vehicleClass: "large", pickupCharter: "yes", charterVehicle: "large", combinedHours: "8" }, 6500],
+      [{ region: "新北市新店區" }, 1100],
+      [{ region: "新北市新店區", mountain: "yes" }, 1400],
+      [{ service_type: "pickup", datetime: "2026-12-15T08:00", pickupSign: "yes" }, 1400],
+      [{ service_type: "pickup", datetime: "2026-12-15T08:01", pickupSign: "yes" }, 1300],
+      [{ service_type: "charter", vehicleClass: "lmNew", hours: "3" }, 7000],
+    ];
+    for (const [details, expected] of examples) {
+      assert.equal(estimateBooking(pricing, { ...base, ...details }).quote.estimatedPrice, expected, JSON.stringify(details));
+    }
+    for (const details of [{ region: "unlisted" }, { hasStops: "yes" }, { passengers: "5" },
+      { service_type: "charter", hours: "4", mountain: "yes" }, { service_type: "charter", vehicleClass: "lmNew", hours: "4" }]) {
+      assert.equal(estimateBooking(pricing, { ...base, ...details }).quote.estimatedPrice, undefined);
+    }
+  });
+
+  test("pricing is recomputed for notification and never changes the Sheets request", async () => {
+    const confirmed = "CCG-" + id;
+    const s = server(() => receipt(201, "recorded", confirmed), true,
+      () => Response.json({ ok: true, orderId: confirmed }));
+    const fields = { airport: "TPE", region: "新北市金山區", vehicleClass: "small", childSeats: "2",
+      estimatedPrice: 1, priceBreakdown: "client supplied" };
+    assert.equal((await s.send({ ...sample, ...fields })).status, 201);
+    await Promise.all(s.background);
+    assert.equal(s.notifications[0].estimatedPrice, 2100);
+    assert.equal(s.notifications[0].remoteSurcharge, 500);
+    assert.equal(s.notifications[0].priceBreakdown, "基本 1,200＋偏遠 500＋座椅 400");
+    assert.equal(s.calls[0].request_fingerprint, "ebbbaa4c1299c07934a7f261e7f20024a93dafa740fb167beb366ddb288dd79b");
+    for (const name of Object.keys(fields)) assert.equal(name in s.calls[0], false);
   });
 
   test("sends the confirmed Sheets order with the agreed field names and Taiwan local time", async () => {
