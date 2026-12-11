@@ -215,7 +215,7 @@ export default async (request: Request, context?: {
   });
   const pricingFields = new URLSearchParams(form);
   for (const name of ["airport", "vehicleClass", "region", "mountain", "childSeats", "pickupSign",
-    "hasStops", "extraStops", "pickupCharter", "charterVehicle", "combinedHours"]) {
+    "hasStops", "extraStops", "pickupCharter", "charterVehicle", "combinedHours", "charterDestination"]) {
     const value = incoming[name];
     if (typeof value === "string" && value.length <= 600) pricingFields.set(name, value.trim());
   }

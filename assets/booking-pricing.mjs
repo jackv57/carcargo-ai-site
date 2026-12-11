@@ -8,7 +8,16 @@ export const mountainDistricts = ["新北市新店區", "台北市士林區", "�
 export const otherRegions = pricing => [...new Set(["TPE", "TSA"].flatMap(airport =>
   Object.keys(pricing.airportTransfer.otherRegions[airport])))];
 
-export function charterOptions(pricing, vehicle) {
+export function charterTier(pricing, destination) {
+  if (!/^tier-[0-9]+$/.test(destination ?? "")) return undefined;
+  return pricing.charter.crossCountyDayTrip.tiers[Number(destination.slice(5))];
+}
+
+export function charterOptions(pricing, vehicle, destination) {
+  if (destination && destination !== "local") {
+    const tier = charterTier(pricing, destination);
+    return Number.isFinite(tier?.[vehicle]) ? [tier.hours] : [];
+  }
   const entry = pricing.charter.packages.find(pkg => pkg.vehicle === vehicle);
   return entry ? [3, 4, 8].filter(hours => Number.isFinite(entry["hours" + hours])) : [];
 }
@@ -63,7 +72,11 @@ export function estimateBooking(pricing, data) {
     Object.hasOwn(pricing.airportTransfer.otherRegions[airport] ?? {}, region)
       ? pricing.airportTransfer.otherRegions[airport][region] : undefined;
   const base = transferClass && ["pickup", "dropoff"].includes(service) ? rates?.[vehicleClass]?.[service] : undefined;
-  const charterRate = entry?.["hours" + charterHours];
+  const outsideCharter = charter && data.charterDestination && data.charterDestination !== "local";
+  const tier = outsideCharter ? charterTier(pricing, data.charterDestination) : undefined;
+  const charterRate = outsideCharter
+    ? (tier?.hours === charterHours ? tier[vehicleClass] : undefined)
+    : entry?.["hours" + charterHours];
   const parts = charter ? [["charter", charterRate]] : [
     ["base", base], ["remote", remoteSurcharge], ["seat", childSeats * pricing.addOns.childSeat.perSeat],
     ["sign", pickupSign ? sign : 0],
@@ -72,8 +85,10 @@ export function estimateBooking(pricing, data) {
   const quoted = allowedVehicle && !overCapacity && !!region &&
     (!(charter || combined) || (greaterTaipei && !mountain && remoteSurcharge === 0)) &&
     (charter || data.hasStops !== "yes") && parts.every(([, price]) => Number.isFinite(price));
+  const pricedRegion = tier && region ? region + " → " + tier.areas :
+    outsideCharter && greaterTaipei ? region + " → 外縣市另行報價" : region;
   const quote = {
-    ...(charter ? {} : { airport }), vehicleClass: allowedVehicle ? vehicleClass : undefined, region,
+    ...(charter ? {} : { airport }), vehicleClass: allowedVehicle ? vehicleClass : undefined, region: pricedRegion,
     remoteSurcharge, childSeats, pickupSign, extraStops: extraStops || undefined,
     charterHours: (charter || combined) && Number.isFinite(charterRate) ? charterHours : undefined,
     ...(quoted ? {

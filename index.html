@@ -59,6 +59,11 @@
     .header-content { gap: 10px; }
     #booking-fields { border: 0; min-inline-size: 0; margin: 0; padding: 0; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .terms-language { display: none; }
+    html[lang="zh-TW"] .terms-language[lang="zh-TW"], html[lang="en"] .terms-language[lang="en"],
+    html[lang="ja"] .terms-language[lang="ja"], html[lang="ko"] .terms-language[lang="ko"] { display: block; }
+    .terms-content ol { margin: 0.5rem 0 1rem; padding-inline-start: 1.5rem; }
+    .terms-content h3 { margin-top: 1.25rem; }
     .price-table { overflow-x: auto; margin: 0.75rem 0 1rem; }
     .price-table table { width: 100%; border-collapse: collapse; }
     .price-table th, .price-table td { padding: 0.5rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
@@ -318,6 +323,7 @@
               <label><span data-price-label="childSeats">兒童座椅 / Child seats</span><input name="childSeats" type="number" min="0" step="1" value="0" /></label>
               <label hidden><input name="pickupSign" type="checkbox" value="yes" disabled /><span data-price-label="pickupSign"> 舉牌 / Pickup sign</span></label>
               <label hidden><input name="pickupCharter" type="checkbox" value="yes" disabled /><span data-price-label="pickupCharter"> 接機接續包車 / Charter after pickup</span></label>
+              <label hidden><span data-price-label="charterDestination">最遠目的地</span><select name="charterDestination" disabled></select></label>
               <label hidden><span data-price-label="charterVehicle">包車車型 / Charter vehicle</span><select name="charterVehicle" disabled></select></label>
               <label hidden><span data-price-label="combinedHours">接續包車時數 / Charter hours</span><select name="combinedHours" disabled></select></label>
               <label><input name="hasStops" type="checkbox" value="yes" /><span data-price-label="hasStops"> 有停靠點（費用由客服確認） / Stops (staff quote)</span></label>
@@ -369,8 +375,7 @@
           <a href="mailto:support@carcargo-ai.com">support@carcargo-ai.com</a>
         </article>
         <article id="terms-status">
-          <h3 data-i18n="terms_title">服務條款</h3>
-          <p data-i18n="terms_status">正式服務條款仍待核定。報價、車輛、合作租賃業者、契約及出租單均須依人工確認結果及業者程序辦理。</p>
+          <details class="terms-content"><summary data-i18n="terms_title">服務條款</summary><!-- ONLINE_TERMS --></details>
         </article>
       </div>
     </section>
@@ -454,7 +459,6 @@
         privacy_title: "隱私權政策",
         privacy_status: "正式個資告知與隱私權政策仍待核定，正式收單尚未開放。個資相關問題請來信客服。",
         terms_title: "服務條款",
-        terms_status: "正式服務條款仍待核定。報價、車輛、合作租賃業者、契約及出租單均須依人工確認結果及業者程序辦理。",
         reference_label: "需求參考碼",
         reference_copy: "複製需求參考碼",
         reference_copied: "已複製需求參考碼。",
@@ -533,7 +537,6 @@
         privacy_title: "Privacy policy",
         privacy_status: "The privacy notice and policy are pending approval. Live intake is closed. Email support for privacy questions.",
         terms_title: "Terms of service",
-        terms_status: "The terms are pending approval. Quotes, vehicles, rental providers, agreements and rental forms follow manual confirmation and the provider’s procedures.",
         reference_label: "Request reference",
         reference_copy: "Copy request reference",
         reference_copied: "Request reference copied.",
@@ -612,7 +615,6 @@
         privacy_title: "プライバシーポリシー",
         privacy_status: "個人情報の告知とプライバシーポリシーは承認待ちです。正式な受付は開始していません。個人情報についてはメールでお問い合わせください。",
         terms_title: "利用規約",
-        terms_status: "正式な利用規約は承認待ちです。見積もり、車両、提携レンタル事業者、契約書および貸渡書は担当者の確認と事業者の手続きに従います。",
         reference_label: "照会番号",
         reference_copy: "照会番号をコピー",
         reference_copied: "照会番号をコピーしました。",
@@ -691,7 +693,6 @@
         privacy_title: "개인정보 처리방침",
         privacy_status: "개인정보 고지와 처리방침은 승인 대기 중이며 정식 접수는 시작되지 않았습니다. 개인정보 관련 문의는 이메일로 보내 주세요.",
         terms_title: "이용약관",
-        terms_status: "정식 이용약관은 승인 대기 중입니다. 견적, 차량, 제휴 렌터카 업체, 계약서 및 대여 서류는 담당자 확인 및 업체 절차에 따릅니다.",
         reference_label: "요청 참조 코드",
         reference_copy: "요청 참조 코드 복사",
         reference_copied: "요청 참조 코드를 복사했습니다.",
