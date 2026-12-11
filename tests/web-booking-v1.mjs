@@ -548,8 +548,11 @@ export async function runTests(root = new URL("../", import.meta.url)) {
       assert.equal(png.readUInt32BE(16), width);
       assert.equal(png.readUInt32BE(20), height);
     }
-    assert.equal((markup.match(/src="assets\/carcargo-logo.png" width="256" height="192" alt="CAR CAR GO"/g) ?? []).length, 2);
+    assert.equal((markup.match(/src="assets\/carcargo-logo.png" width="256" height="192" alt="CAR CAR GO"/g) ?? []).length, 1);
     assert.match(markup, /\.brand-image \{[^}]*height: auto/);
+    assert.match(markup, /class="footer-logo" aria-label="CAR CAR GO"/);
+    assert.match(markup, /class="footer-brand-symbol" src="assets\/carcargo-logo.png"/);
+    assert.match(markup, /class="footer-brand-wordmark" src="assets\/carcargo-logo.png"/);
   });
   const results = [];
   for (const [name, run] of tests) {
