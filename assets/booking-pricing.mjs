@@ -17,6 +17,19 @@ function integer(value) {
   return /^\d{1,5}$/.test(String(value ?? "")) ? Number(value) : 0;
 }
 
+const breakdownNames = {
+  zh: ["基本", "偏遠", "座椅", "舉牌", "包車", "接續優惠"],
+  en: ["Base", "Remote area", "Child seats", "Pickup sign", "Charter", "Combination discount"],
+  ja: ["基本", "遠方加算", "チャイルドシート", "出迎えボード", "貸切", "セット割引"],
+  ko: ["기본", "외곽 할증", "카시트", "픽업 이름표", "대절", "결합 할인"],
+};
+const breakdownKeys = ["base", "remote", "seat", "sign", "charter", "discount"];
+export function formatBreakdown(parts, locale = "zh") {
+  const format = new Intl.NumberFormat("en-US");
+  return parts.filter(([, price]) => price !== 0)
+    .map(([key, price]) => breakdownNames[locale][breakdownKeys.indexOf(key)] + " " + format.format(price)).join("＋");
+}
+
 export function estimateBooking(pricing, data) {
   const service = data.service_type;
   const airport = ["TPE", "TSA"].includes(data.airport) ? data.airport : undefined;
@@ -51,24 +64,22 @@ export function estimateBooking(pricing, data) {
       ? pricing.airportTransfer.otherRegions[airport][region] : undefined;
   const base = transferClass && ["pickup", "dropoff"].includes(service) ? rates?.[vehicleClass]?.[service] : undefined;
   const charterRate = entry?.["hours" + charterHours];
-  const parts = charter ? [["包車", charterRate]] : [
-    ["基本", base], ["偏遠", remoteSurcharge], ["座椅", childSeats * pricing.addOns.childSeat.perSeat],
-    ["舉牌", pickupSign ? sign : 0],
-    ...(combined ? [["包車", charterRate], ["接續優惠", -pricing.charter.pickupThenCharter.discount]] : []),
+  const parts = charter ? [["charter", charterRate]] : [
+    ["base", base], ["remote", remoteSurcharge], ["seat", childSeats * pricing.addOns.childSeat.perSeat],
+    ["sign", pickupSign ? sign : 0],
+    ...(combined ? [["charter", charterRate], ["discount", -pricing.charter.pickupThenCharter.discount]] : []),
   ];
   const quoted = allowedVehicle && !overCapacity && !!region &&
     (!(charter || combined) || (greaterTaipei && !mountain && remoteSurcharge === 0)) &&
     (charter || data.hasStops !== "yes") && parts.every(([, price]) => Number.isFinite(price));
-  const formatted = new Intl.NumberFormat("en-US");
   const quote = {
     ...(charter ? {} : { airport }), vehicleClass: allowedVehicle ? vehicleClass : undefined, region,
     remoteSurcharge, childSeats, pickupSign, extraStops: extraStops || undefined,
     charterHours: (charter || combined) && Number.isFinite(charterRate) ? charterHours : undefined,
     ...(quoted ? {
       estimatedPrice: parts.reduce((sum, [, price]) => sum + price, 0),
-      priceBreakdown: parts.filter(([, price]) => price !== 0)
-        .map(([name, price]) => name + " " + formatted.format(price)).join("＋"),
+      priceBreakdown: formatBreakdown(parts),
     } : {}),
   };
-  return { quote, overCapacity };
+  return { quote, overCapacity, breakdown: quoted ? parts : [] };
 }

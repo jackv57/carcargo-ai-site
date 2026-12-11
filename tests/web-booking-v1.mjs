@@ -7,8 +7,9 @@ import { fileURLToPath } from "node:url";
 import { buildPublic, renderPublicPage } from "../scripts/build-public.mjs";
 import { stripTypeScriptTypes } from "node:module";
 import { createContext, runInContext, runInThisContext } from "node:vm";
-import { estimateBooking } from "../assets/booking-pricing.mjs";
+import { districts, estimateBooking, formatBreakdown, otherRegions } from "../assets/booking-pricing.mjs";
 import pricing from "../assets/pricing.json" with { type: "json" };
+import { airports, formCopy, locales, regionLabel, vehicles } from "../assets/pricing-locales.mjs";
 
 const id = "b02f5770-057f-4d31-8b73-a2a3d2ece8e8";
 const sample = {
@@ -92,7 +93,7 @@ export async function runTests(root = new URL("../", import.meta.url)) {
       [{ service_type: "pickup", vehicleClass: "large" }, 1600],
       [{ region: "新北市金山區" }, 1600],
       [{ airport: "TSA", region: "新北市烏來區", vehicleClass: "large" }, 1400],
-      [{ airport: "TSA", service_type: "pickup", vehicleClass: "importedLarge" }, 1400],
+      [{ airport: "TSA", service_type: "pickup", vehicleClass: "large" }, 1100],
       [{ region: "台中" }, 2200],
       [{ region: "高雄", service_type: "pickup", vehicleClass: "large" }, 6300],
       [{ service_type: "pickup", datetime: "2026-12-15T02:00", pickupSign: "yes", childSeats: "2" }, 1800],
@@ -107,10 +108,30 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     for (const [details, expected] of examples) {
       assert.equal(estimateBooking(pricing, { ...base, ...details }).quote.estimatedPrice, expected, JSON.stringify(details));
     }
-    for (const details of [{ region: "unlisted" }, { hasStops: "yes" }, { passengers: "5" },
+    for (const details of [{ region: "unlisted" }, { vehicleClass: "importedLarge" }, { hasStops: "yes" }, { passengers: "5" },
       { service_type: "charter", hours: "4", mountain: "yes" }, { service_type: "charter", vehicleClass: "lmNew", hours: "4" }]) {
       assert.equal(estimateBooking(pricing, { ...base, ...details }).quote.estimatedPrice, undefined);
     }
+  });
+
+  test("the two transfer classes and four-language pricing labels cover all published areas", () => {
+    assert.deepEqual(Object.keys(pricing.vehicleClasses), ["small", "large"]);
+    for (const airport of ["TPE", "TSA"]) {
+      const rows = [pricing.airportTransfer.greaterTaipei[airport], ...Object.values(pricing.airportTransfer.otherRegions[airport])];
+      for (const row of rows) assert.ok(Object.keys(row).every(key => ["small", "large"].includes(key)));
+    }
+    const areas = ["大台北", ...districts, ...otherRegions(pricing),
+      ...pricing.airportTransfer.greaterTaipei.remoteSurcharge.flatMap(({ areas }) => areas)];
+    for (const locale of locales) {
+      for (const area of areas) assert.ok(regionLabel(area, locale));
+      for (const airport of Object.values(airports)) assert.ok(airport[locale]);
+      for (const vehicle of Object.values(vehicles)) assert.ok(vehicle[locale]);
+      assert.ok(formCopy[locale].pickupSign);
+    }
+    for (const area of areas) assert.doesNotMatch(regionLabel(area, "en"), /\p{Script=Han}/u);
+    assert.equal(vehicles.small.en, "Sedan (5 seats)");
+    assert.equal(vehicles.large.en, "Van (9 seats)");
+    assert.equal(formatBreakdown([["base", 1100], ["remote", 500]], "en"), "Base 1,100＋Remote area 500");
   });
 
   test("pricing is recomputed for notification and never changes the Sheets request", async () => {

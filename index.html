@@ -306,18 +306,18 @@
           <label data-i18n="f_notes">Notes</label><textarea name="notes" rows="3" placeholder="Special requests..."></textarea>
           <div id="pricing-controls">
             <div class="grid-2">
-              <label>機場 / Airport<select name="airport"><option value="TPE">TPE 桃園</option><option value="TSA">TSA 松山</option></select></label>
-              <label>區域 / Area<select name="regionScope"><option value="taipei">大台北 / Greater Taipei</option><option value="other">其他地區 / Other areas</option></select></label>
-              <label>地區 / District<select name="region"></select></label>
-              <label>車型 / Vehicle<select name="vehicleClass"></select></label>
-              <label hidden><input name="mountain" type="checkbox" value="yes" disabled /> 山區路段 / Mountain route</label>
-              <label>兒童座椅 / Child seats<input name="childSeats" type="number" min="0" step="1" value="0" /></label>
-              <label hidden><input name="pickupSign" type="checkbox" value="yes" disabled /> 舉牌 / Pickup sign</label>
-              <label hidden><input name="pickupCharter" type="checkbox" value="yes" disabled /> 接機接續包車 / Charter after pickup</label>
-              <label hidden>包車車型 / Charter vehicle<select name="charterVehicle" disabled></select></label>
-              <label hidden>接續包車時數 / Charter hours<select name="combinedHours" disabled></select></label>
-              <label><input name="hasStops" type="checkbox" value="yes" /> 有停靠點（費用由客服確認） / Stops (staff quote)</label>
-              <label hidden>停靠地址（以「；」分隔） / Stop addresses<textarea name="extraStops" maxlength="600" disabled></textarea></label>
+              <label><span data-price-label="airport">機場 / Airport</span><select name="airport"><option value="TPE">TPE 桃園</option><option value="TSA">TSA 松山</option></select></label>
+              <label><span data-price-label="regionScope">區域 / Area</span><select name="regionScope"><option value="taipei">大台北 / Greater Taipei</option><option value="other">其他地區 / Other areas</option></select></label>
+              <label><span data-price-label="region">地區 / District</span><select name="region"></select></label>
+              <label><span data-price-label="vehicleClass">車型 / Vehicle</span><select name="vehicleClass"></select></label>
+              <label hidden><input name="mountain" type="checkbox" value="yes" disabled /><span data-price-label="mountain"> 山區路段 / Mountain route</span></label>
+              <label><span data-price-label="childSeats">兒童座椅 / Child seats</span><input name="childSeats" type="number" min="0" step="1" value="0" /></label>
+              <label hidden><input name="pickupSign" type="checkbox" value="yes" disabled /><span data-price-label="pickupSign"> 舉牌 / Pickup sign</span></label>
+              <label hidden><input name="pickupCharter" type="checkbox" value="yes" disabled /><span data-price-label="pickupCharter"> 接機接續包車 / Charter after pickup</span></label>
+              <label hidden><span data-price-label="charterVehicle">包車車型 / Charter vehicle</span><select name="charterVehicle" disabled></select></label>
+              <label hidden><span data-price-label="combinedHours">接續包車時數 / Charter hours</span><select name="combinedHours" disabled></select></label>
+              <label><input name="hasStops" type="checkbox" value="yes" /><span data-price-label="hasStops"> 有停靠點（費用由客服確認） / Stops (staff quote)</span></label>
+              <label hidden><span data-price-label="extraStops">停靠地址（以「；」分隔） / Stop addresses</span><textarea name="extraStops" maxlength="600" disabled></textarea></label>
             </div>
             <p id="booking-estimate" aria-live="polite"></p>
             <p id="pricing-disclaimer">以上為預估費用，實際金額以客服確認為準。</p>

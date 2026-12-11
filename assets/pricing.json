@@ -23,10 +23,6 @@
       ],
       "maxPassengers": 8,
       "note": "Granvia 6 人座 6 人 6 件 28 吋；Granvia 9 人座 8 人 6 件 28 吋；V-Class/Vito 7 人座 7 人 7 件 29 吋；Vito 9 人座、T6、STARIA 8 人 8 件 29 吋"
-    },
-    "importedLarge": {
-      "label": "指定進口九人座",
-      "maxPassengers": 8
     }
   },
   "airportTransfer": {
@@ -40,10 +36,6 @@
         "large": {
           "dropoff": 1500,
           "pickup": 1600
-        },
-        "importedLarge": {
-          "dropoff": 1800,
-          "pickup": 1900
         }
       },
       "TSA": {
@@ -54,10 +46,6 @@
         "large": {
           "dropoff": 1100,
           "pickup": 1100
-        },
-        "importedLarge": {
-          "dropoff": 1400,
-          "pickup": 1400
         }
       },
       "remoteSurcharge": [
@@ -102,10 +90,6 @@
           "large": {
             "dropoff": 1600,
             "pickup": 1700
-          },
-          "importedLarge": {
-            "dropoff": 1900,
-            "pickup": 2000
           }
         },
         "桃園市-市區": {
@@ -116,10 +100,6 @@
           "large": {
             "dropoff": 1100,
             "pickup": 1200
-          },
-          "importedLarge": {
-            "dropoff": 1400,
-            "pickup": 1500
           }
         },
         "桃園市-區外": {
@@ -130,10 +110,6 @@
           "large": {
             "dropoff": 1200,
             "pickup": 1300
-          },
-          "importedLarge": {
-            "dropoff": 1500,
-            "pickup": 1600
           }
         },
         "新竹市區": {
@@ -144,10 +120,6 @@
           "large": {
             "dropoff": 1500,
             "pickup": 1600
-          },
-          "importedLarge": {
-            "dropoff": 1800,
-            "pickup": 1900
           }
         },
         "新竹香山竹東": {
@@ -158,10 +130,6 @@
           "large": {
             "dropoff": 1600,
             "pickup": 1700
-          },
-          "importedLarge": {
-            "dropoff": 1900,
-            "pickup": 2000
           }
         },
         "苗栗": {
@@ -172,10 +140,6 @@
           "large": {
             "dropoff": 1900,
             "pickup": 2000
-          },
-          "importedLarge": {
-            "dropoff": 2200,
-            "pickup": 2300
           }
         },
         "苗栗銅鑼": {
@@ -186,10 +150,6 @@
           "large": {
             "dropoff": 2200,
             "pickup": 2300
-          },
-          "importedLarge": {
-            "dropoff": 2500,
-            "pickup": 2600
           }
         },
         "台中": {
@@ -200,10 +160,6 @@
           "large": {
             "dropoff": 2500,
             "pickup": 2600
-          },
-          "importedLarge": {
-            "dropoff": 2800,
-            "pickup": 2900
           }
         },
         "台中烏日": {
@@ -214,10 +170,6 @@
           "large": {
             "dropoff": 2600,
             "pickup": 2700
-          },
-          "importedLarge": {
-            "dropoff": 2900,
-            "pickup": 3000
           }
         },
         "台中霧峰": {
@@ -228,10 +180,6 @@
           "large": {
             "dropoff": 2700,
             "pickup": 2800
-          },
-          "importedLarge": {
-            "dropoff": 3000,
-            "pickup": 3100
           }
         },
         "彰化": {
@@ -242,10 +190,6 @@
           "large": {
             "dropoff": 2900,
             "pickup": 3000
-          },
-          "importedLarge": {
-            "dropoff": 3200,
-            "pickup": 3300
           }
         },
         "南投草屯": {
@@ -256,10 +200,6 @@
           "large": {
             "dropoff": 3300,
             "pickup": 3400
-          },
-          "importedLarge": {
-            "dropoff": 3600,
-            "pickup": 3700
           }
         },
         "雲林": {
@@ -270,10 +210,6 @@
           "large": {
             "dropoff": 4000,
             "pickup": 4100
-          },
-          "importedLarge": {
-            "dropoff": 4300,
-            "pickup": 4400
           }
         },
         "嘉義": {
@@ -284,10 +220,6 @@
           "large": {
             "dropoff": 4200,
             "pickup": 4300
-          },
-          "importedLarge": {
-            "dropoff": 4500,
-            "pickup": 4600
           }
         },
         "台南": {
@@ -298,10 +230,6 @@
           "large": {
             "dropoff": 5300,
             "pickup": 5400
-          },
-          "importedLarge": {
-            "dropoff": 5600,
-            "pickup": 5700
           }
         },
         "高雄": {
@@ -312,10 +240,6 @@
           "large": {
             "dropoff": 6200,
             "pickup": 6300
-          },
-          "importedLarge": {
-            "dropoff": 6500,
-            "pickup": 6600
           }
         },
         "屏東": {
@@ -326,10 +250,6 @@
           "large": {
             "dropoff": 6700,
             "pickup": 6800
-          },
-          "importedLarge": {
-            "dropoff": 7000,
-            "pickup": 7100
           }
         },
         "墾丁": {
@@ -340,10 +260,6 @@
           "large": {
             "dropoff": 7800,
             "pickup": 7900
-          },
-          "importedLarge": {
-            "dropoff": 8100,
-            "pickup": 8200
           }
         },
         "台東": {
@@ -354,10 +270,6 @@
           "large": {
             "dropoff": 9300,
             "pickup": 9400
-          },
-          "importedLarge": {
-            "dropoff": 9600,
-            "pickup": 9700
           }
         },
         "宜蘭市": {
@@ -368,10 +280,6 @@
           "large": {
             "dropoff": 2800,
             "pickup": 2900
-          },
-          "importedLarge": {
-            "dropoff": 3100,
-            "pickup": 3200
           }
         },
         "花蓮市-市區": {
@@ -382,10 +290,6 @@
           "large": {
             "dropoff": 6000,
             "pickup": 6100
-          },
-          "importedLarge": {
-            "dropoff": 6300,
-            "pickup": 6400
           }
         },
         "花蓮市-山區": {
@@ -396,10 +300,6 @@
           "large": {
             "dropoff": 6500,
             "pickup": 6600
-          },
-          "importedLarge": {
-            "dropoff": 6800,
-            "pickup": 6900
           }
         }
       },
@@ -412,10 +312,6 @@
           "large": {
             "dropoff": 1400,
             "pickup": 1400
-          },
-          "importedLarge": {
-            "dropoff": 1700,
-            "pickup": 1700
           }
         },
         "桃園市-市區": {
@@ -426,10 +322,6 @@
           "large": {
             "dropoff": 1200,
             "pickup": 1200
-          },
-          "importedLarge": {
-            "dropoff": 1500,
-            "pickup": 1500
           }
         },
         "桃園市-區外": {
@@ -440,10 +332,6 @@
           "large": {
             "dropoff": 1300,
             "pickup": 1300
-          },
-          "importedLarge": {
-            "dropoff": 1600,
-            "pickup": 1600
           }
         },
         "新竹市區": {
@@ -454,10 +342,6 @@
           "large": {
             "dropoff": 1900,
             "pickup": 1900
-          },
-          "importedLarge": {
-            "dropoff": 2200,
-            "pickup": 2200
           }
         },
         "新竹香山竹東": {
@@ -468,10 +352,6 @@
           "large": {
             "dropoff": 2000,
             "pickup": 2000
-          },
-          "importedLarge": {
-            "dropoff": 2300,
-            "pickup": 2300
           }
         },
         "苗栗": {
@@ -482,10 +362,6 @@
           "large": {
             "dropoff": 2400,
             "pickup": 2400
-          },
-          "importedLarge": {
-            "dropoff": 2700,
-            "pickup": 2700
           }
         },
         "苗栗銅鑼": {
@@ -496,10 +372,6 @@
           "large": {
             "dropoff": 2600,
             "pickup": 2600
-          },
-          "importedLarge": {
-            "dropoff": 2900,
-            "pickup": 2900
           }
         },
         "台中": {
@@ -510,10 +382,6 @@
           "large": {
             "dropoff": 2900,
             "pickup": 2900
-          },
-          "importedLarge": {
-            "dropoff": 3200,
-            "pickup": 3200
           }
         },
         "台中烏日": {
@@ -524,10 +392,6 @@
           "large": {
             "dropoff": 3000,
             "pickup": 3000
-          },
-          "importedLarge": {
-            "dropoff": 3300,
-            "pickup": 3300
           }
         },
         "台中霧峰": {
@@ -538,10 +402,6 @@
           "large": {
             "dropoff": 3100,
             "pickup": 3100
-          },
-          "importedLarge": {
-            "dropoff": 3400,
-            "pickup": 3400
           }
         },
         "彰化": {
@@ -552,10 +412,6 @@
           "large": {
             "dropoff": 3400,
             "pickup": 3400
-          },
-          "importedLarge": {
-            "dropoff": 3700,
-            "pickup": 3700
           }
         },
         "南投草屯": {
@@ -566,10 +422,6 @@
           "large": {
             "dropoff": 3800,
             "pickup": 3800
-          },
-          "importedLarge": {
-            "dropoff": 4100,
-            "pickup": 4100
           }
         },
         "雲林": {
@@ -580,10 +432,6 @@
           "large": {
             "dropoff": 4500,
             "pickup": 4500
-          },
-          "importedLarge": {
-            "dropoff": 4800,
-            "pickup": 4800
           }
         },
         "嘉義": {
@@ -594,10 +442,6 @@
           "large": {
             "dropoff": 4800,
             "pickup": 4800
-          },
-          "importedLarge": {
-            "dropoff": 5100,
-            "pickup": 5100
           }
         },
         "台南": {
@@ -608,10 +452,6 @@
           "large": {
             "dropoff": 5800,
             "pickup": 5800
-          },
-          "importedLarge": {
-            "dropoff": 6100,
-            "pickup": 6100
           }
         },
         "高雄": {
@@ -622,10 +462,6 @@
           "large": {
             "dropoff": 6700,
             "pickup": 6700
-          },
-          "importedLarge": {
-            "dropoff": 7000,
-            "pickup": 7000
           }
         },
         "屏東": {
@@ -636,10 +472,6 @@
           "large": {
             "dropoff": 7300,
             "pickup": 7300
-          },
-          "importedLarge": {
-            "dropoff": 7600,
-            "pickup": 7600
           }
         },
         "墾丁": {
@@ -650,10 +482,6 @@
           "large": {
             "dropoff": 8500,
             "pickup": 8500
-          },
-          "importedLarge": {
-            "dropoff": 8800,
-            "pickup": 8800
           }
         },
         "台東": {
@@ -664,10 +492,6 @@
           "large": {
             "dropoff": 9800,
             "pickup": 9800
-          },
-          "importedLarge": {
-            "dropoff": 10100,
-            "pickup": 10100
           }
         },
         "宜蘭市": {
@@ -678,10 +502,6 @@
           "large": {
             "dropoff": 2300,
             "pickup": 2300
-          },
-          "importedLarge": {
-            "dropoff": 2600,
-            "pickup": 2600
           }
         },
         "花蓮市-市區": {
@@ -692,10 +512,6 @@
           "large": {
             "dropoff": 5100,
             "pickup": 5100
-          },
-          "importedLarge": {
-            "dropoff": 5400,
-            "pickup": 5400
           }
         },
         "花蓮市-山區": {
@@ -706,10 +522,6 @@
           "large": {
             "dropoff": 6000,
             "pickup": 6000
-          },
-          "importedLarge": {
-            "dropoff": 6300,
-            "pickup": 6300
           }
         }
       }
