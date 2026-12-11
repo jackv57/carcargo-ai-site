@@ -12,7 +12,7 @@ const requiredCharterFields = ["charter_date", "hours", "areas"];
 const allowedServiceTypes = new Set(["dropoff", "pickup", "charter"]);
 const notificationServices = { dropoff: "airport_dropoff", pickup: "airport_pickup", charter: "charter" } as const;
 const makeWebhook = /^https:\/\/hook\.[a-z0-9-]+\.make\.com\/[A-Za-z0-9]+$/;
-const allowedContactMethods = new Set(["line", "whatsapp", "email", "phone"]);
+const allowedContactMethods = new Set(["line", "whatsapp", "wechat", "kakaotalk", "email", "phone"]);
 const inFlight = new Map<string, { payload: string; result: Promise<Response> }>();
 
 const json = (body: Record<string, unknown>, status = 200) =>
@@ -23,7 +23,7 @@ function validPhone(value: string) {
 }
 
 async function notifyRecordedOrder(form: URLSearchParams, orderId: string, bookingUrl: string, previewPin: string | undefined,
-  priceQuote: Record<string, unknown>) {
+  priceQuote: Record<string, unknown>, messageId?: { channel: string; value: string }) {
   const url = Netlify.env.get("MAKE_ORDER_NOTIFICATION_WEBHOOK_URL")?.trim();
   const secret = Netlify.env.get("MAKE_ORDER_NOTIFICATION_SECRET");
   if (!url && !secret) return;
@@ -63,6 +63,7 @@ async function notifyRecordedOrder(form: URLSearchParams, orderId: string, booki
         whatsapp: optional("whatsapp"), email: optional("email"), contactPref: optional("contact_preference"),
         passengers: count("passengers"), luggage: count("luggage"), notes: optional("notes"), source: "website",
         ...priceQuote,
+        ...(messageId && { [messageId.channel === "wechat" ? "wechatId" : "kakaoTalkId"]: messageId.value }),
       }),
     });
     if (response.status !== 200) {
@@ -179,11 +180,26 @@ export default async (request: Request, context?: {
   }
 
   const whatsapp = form.get("whatsapp");
+  const preference = form.get("contact_preference") ?? "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.get("email") ?? "") ||
       !validPhone(form.get("contact") ?? "") ||
       (whatsapp && !validPhone(whatsapp)) ||
-      !allowedContactMethods.has(form.get("contact_preference") ?? "")) {
+      !allowedContactMethods.has(preference)) {
     return json({ error: "invalid_fields" }, 400);
+  }
+  let messageId: { channel: string; value: string } | undefined;
+  if (preference === "wechat" || preference === "kakaotalk") {
+    const field = preference === "wechat" ? "wechat_id" : "kakaotalk_id";
+    const input = incoming[field];
+    const value = typeof input === "string" ? input.normalize("NFC").trim() : "";
+    if (!value || value.length > 80 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(value)) {
+      return json({ error: "invalid_fields", missing: [field] }, 400);
+    }
+    messageId = { channel: preference, value };
+    // Preserve the ID in the existing Sheets notes mapping.
+    const notes = form.get("notes");
+    const label = preference === "wechat" ? "WeChat ID" : "KakaoTalk ID";
+    form.set("notes", label + ": " + value + (notes ? "\n\n" + notes : ""));
   }
   for (const [key, min] of [["passengers", 1], ["luggage", 0]] as const) {
     const value = form.get(key);
@@ -236,7 +252,7 @@ export default async (request: Request, context?: {
             console.warn("booking_notification_background_unavailable");
             return;
           }
-          context.waitUntil(Promise.resolve().then(() => notifyRecordedOrder(form, orderId, url, otherPin, priceQuote))
+          context.waitUntil(Promise.resolve().then(() => notifyRecordedOrder(form, orderId, url, otherPin, priceQuote, messageId))
             .catch(() => console.warn("booking_notification_failed")));
         }
       }).finally(() => inFlight.delete(inFlightKey)),

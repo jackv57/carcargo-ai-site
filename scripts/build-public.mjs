@@ -8,6 +8,7 @@ const files = [
   "index.html", "robots.txt", "sitemap.xml", "llms.txt",
   "assets/hero-airport-transfer.jpg", "assets/carcargo-logo-original.png",
   "assets/carcargo-logo.png", "assets/apple-touch-icon.png", "assets/favicon.png",
+  "assets/whatsapp-qr.jpg", "assets/wechat-qr.jpg",
   "assets/carcargo-share.png", "assets/pricing.json", "assets/booking-pricing.mjs", "assets/pricing-page.mjs", "assets/pricing-locales.mjs",
 ];
 

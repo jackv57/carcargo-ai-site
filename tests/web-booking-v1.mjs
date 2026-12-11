@@ -518,7 +518,52 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     assert.match(markup, /href="mailto:support@carcargo-ai\.com"/);
     const contactLinks = [...markup.matchAll(/href="((?:mailto:|https:\/\/lin\.ee)[^"]+)"/g)];
     assert.ok(contactLinks.every(([, url]) => !url.includes("?")));
-    assert.doesNotMatch(client, /\.href\s*=/);
+    assert.notEqual(p.get("booking-line").hidden, false);
+    assert.equal(p.get("booking-line").href, undefined);
+  });
+
+  test("receipt selects official support links and only a verified LINE order number in four languages", async () => {
+    const expected = {
+      line: ["line"], whatsapp: ["whatsapp"], wechat: ["wechat"], kakaotalk: ["line", "whatsapp"],
+      email: ["line", "whatsapp", "wechat"], phone: ["line", "whatsapp", "wechat"],
+    };
+    for (const lang of ["zh", "en", "jp", "kr"]) {
+      for (const [preference, visible] of Object.entries(expected)) {
+        const p = page(new Map(), data => receipt(201, "recorded", "TCCG-" + data.request_id, data.request_id),
+          { ...sample, contact_preference: preference });
+        runInContext(`setLang("${lang}")`, p.context);
+        await p.submit();
+        for (const channel of ["line", "whatsapp", "wechat"]) {
+          assert.equal(p.get("booking-" + channel + "-channel").hidden, !visible.includes(channel));
+        }
+        const line = p.get("booking-line");
+        assert.equal(line.hidden, !visible.includes("line"));
+        if (!line.hidden) assert.equal(new URL(line.href).searchParams.get("text"), "訂單 TCCG-" + p.calls[0].request_id);
+        if (preference === "kakaotalk") assert.equal(p.get("booking-contact-note").dataset.i18n, "succ_kakaotalk_note");
+        if (["email", "phone"].includes(preference)) assert.equal(p.get("booking-contact-note").dataset.i18n, "succ_contact_soon");
+        assert.ok(runInContext(`T.${lang}.succ_confirmation_required && T.${lang}.succ_whatsapp_qr && T.${lang}.succ_wechat_qr`, p.context));
+      }
+    }
+    const pending = page(new Map(), data => receipt(202, "processing", "", data.request_id),
+      { ...sample, contact_preference: "line" });
+    await pending.submit();
+    assert.equal(pending.get("booking-line-channel").hidden, false);
+    assert.equal(pending.get("booking-line").hidden, true);
+    assert.equal(pending.get("booking-line").href, "");
+  });
+
+  test("messaging IDs are required for the selected channel and retained through the existing Sheet notes mapping", async () => {
+    const confirmed = "CCG-" + id;
+    for (const [method, label, name] of [["wechat", "WeChat", "wechatId"], ["kakaotalk", "KakaoTalk", "kakaoTalkId"]]) {
+      const s = server(() => receipt(201, "recorded", confirmed), true,
+        () => Response.json({ ok: true, orderId: confirmed }));
+      assert.equal((await s.send({ ...sample, contact_preference: method })).status, 400);
+      assert.equal(s.calls.length, 0);
+      assert.equal((await s.send({ ...sample, contact_preference: method, [method + "_id"]: " mock-ID " })).status, 201);
+      await Promise.all(s.background);
+      assert.equal(s.calls[0].notes, label + " ID: mock-ID\n\n" + sample.notes);
+      assert.equal(s.notifications[0][name], "mock-ID");
+    }
   });
 
   test("only explicit Deploy Preview renders booking inputs and submission script", () => {

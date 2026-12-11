@@ -113,6 +113,15 @@
     .booking-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
     #booking-retry[hidden] { display: none; }
     #booking-reference[hidden] { display: none; }
+    .booking-links [hidden] { display: none; }
+    .booking-contact-channel { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .booking-contact-qr { display: none; }
+    @media (min-width: 1024px) {
+      .booking-contact-qr { display: block; width: 160px; height: 160px; position: relative; overflow: hidden; }
+      .booking-contact-qr img { position: absolute; top: 50%; left: 50%; height: auto; max-width: none; }
+      #booking-whatsapp-channel img { width: 210%; transform: translate(-50%, -44.2%); }
+      #booking-wechat-channel img { width: 125%; transform: translate(-50%, -51.2%); }
+    }
     .booking-links a { text-decoration: underline; padding: 8px; }
     input:focus, select:focus, textarea:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15); }
     
@@ -279,12 +288,22 @@
                 <option value="" data-i18n="f_choose">Choose a contact method</option>
                 <option value="line">LINE</option>
                 <option value="whatsapp">WhatsApp</option>
+                <option value="wechat">WeChat</option>
+                <option value="kakaotalk">KakaoTalk</option>
                 <option value="email">Email</option>
                 <option value="phone" data-i18n="f_phone">Phone</option>
               </select>
             </div>
           </div>
           
+          <div id="booking-wechat-field" hidden>
+            <label for="booking-wechat">WeChat ID</label>
+            <input id="booking-wechat" name="wechat_id" type="text" maxlength="80" disabled />
+          </div>
+          <div id="booking-kakaotalk-field" hidden>
+            <label for="booking-kakaotalk">KakaoTalk ID</label>
+            <input id="booking-kakaotalk" name="kakaotalk_id" type="text" maxlength="80" disabled />
+          </div>
           <h4 style="margin-top: 20px; margin-bottom: 20px; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;" data-i18n="sec_trip">Trip Details</h4>
           
           <div id="airport-fields">
@@ -346,13 +365,31 @@
       <div style="background: #ECFDF5; padding: 40px; border-radius: 20px; border: 1px solid #10B981; display: inline-block;">
         <h3 style="color: #059669; font-size: 1.8rem;" id="booking-result-title" data-i18n="succ_title">Booking Request Received</h3>
         <p id="booking-number" hidden><span data-i18n="succ_order">Order number</span> <strong></strong></p>
+        <p data-i18n="succ_confirmation_required">預約要等客服確認後才成立。</p>
         <p data-i18n="succ_status">Booking status: Pending manual confirmation. This receipt does not confirm a vehicle assignment, an approved booking, or a rental agreement.</p>
         <p id="booking-processing" data-i18n="succ_processing">Your details are being processed. Your order number is not yet confirmed.</p>
         <button id="booking-retry" class="btn" type="button" hidden data-i18n="succ_retry">Return to the form to retry</button>
         <p data-price-cancellation></p>
+        <p id="booking-contact-note" hidden></p>
         <div class="booking-links">
-          <a id="booking-line" href="https://lin.ee/qgqAwyP" target="_blank" rel="noopener noreferrer" data-i18n="succ_line">Contact us on LINE</a>
-          <a id="booking-mail" href="mailto:support@carcargo-ai.com" data-i18n="succ_mail">Contact us by email</a>
+          <div id="booking-line-channel" class="booking-contact-channel" hidden>
+            <a id="booking-line" class="btn" target="_blank" rel="noopener noreferrer" data-i18n="succ_line_order" hidden>加入 LINE 官方帳號並傳送訂單編號</a>
+            <a href="https://line.me/R/ti/p/@023kjcop" target="_blank" rel="noopener noreferrer" data-i18n="succ_line_friend">加入 LINE 官方帳號</a>
+          </div>
+          <div id="booking-whatsapp-channel" class="booking-contact-channel" hidden>
+            <a class="btn" href="https://wa.me/message/QRNWDKNPG3FDK1" target="_blank" rel="noopener noreferrer" data-i18n="succ_whatsapp">WhatsApp 聯繫客服</a>
+            <picture class="booking-contact-qr">
+              <source media="(min-width: 1024px)" srcset="/assets/whatsapp-qr.jpg" />
+              <img loading="lazy" decoding="async" alt="WhatsApp QR" data-i18n-alt="succ_whatsapp_qr" width="591" height="1280" />
+            </picture>
+          </div>
+          <div id="booking-wechat-channel" class="booking-contact-channel" hidden>
+            <a class="btn" href="https://u.wechat.com/kC-SEiI8bEnfXJuFvwzUyKc" target="_blank" rel="noopener noreferrer" data-i18n="succ_wechat">WeChat 聯繫客服</a>
+            <picture class="booking-contact-qr">
+              <source media="(min-width: 1024px)" srcset="/assets/wechat-qr.jpg" />
+              <img loading="lazy" decoding="async" alt="WeChat QR" data-i18n-alt="succ_wechat_qr" width="888" height="1197" />
+            </picture>
+          </div>
         </div>
       </div>
     </div>
@@ -507,6 +544,15 @@
         succ_pending_title: "預約需求處理中",
         succ_order: "訂單編號",
         succ_status: "預約狀態：待人工確認。此回執不代表已安排車輛、已核定預約或已成立租賃契約。",
+        succ_line_order: "加入 LINE 官方帳號並傳送訂單編號",
+        succ_line_friend: "加入 LINE 官方帳號",
+        succ_whatsapp: "WhatsApp 聯繫客服",
+        succ_wechat: "WeChat 聯繫客服",
+        succ_whatsapp_qr: "WhatsApp 客服 QR 碼",
+        succ_wechat_qr: "WeChat 客服 QR 碼",
+        succ_kakaotalk_note: "客服將以您留下的 KakaoTalk ID 加您好友，請開啟「允許用 ID 搜尋」。",
+        succ_contact_soon: "客服會盡快與您聯繫。",
+        succ_confirmation_required: "預約要等客服確認後才成立。",
         succ_processing: "資料處理中，訂單編號尚未確認。",
         succ_line: "LINE 聯繫客服",
         succ_mail: "Email 聯繫",
@@ -585,6 +631,15 @@
         succ_pending_title: "Booking Request Processing",
         succ_order: "Order number",
         succ_status: "Booking status: Pending manual confirmation. This receipt does not confirm a vehicle assignment, an approved booking, or a rental agreement.",
+        succ_line_order: "Add our LINE Official Account and send your order number",
+        succ_line_friend: "Add our LINE Official Account",
+        succ_whatsapp: "Contact us on WhatsApp",
+        succ_wechat: "Contact us on WeChat",
+        succ_whatsapp_qr: "WhatsApp support QR code",
+        succ_wechat_qr: "WeChat support QR code",
+        succ_kakaotalk_note: "Our team will add you using the KakaoTalk ID you provided. Please allow others to find you by ID.",
+        succ_contact_soon: "Customer service will contact you as soon as possible.",
+        succ_confirmation_required: "Your booking is confirmed only after customer service confirms it.",
         succ_processing: "Your details are being processed. Your order number is not yet confirmed.",
         succ_line: "Contact us on LINE",
         succ_mail: "Contact us by email",
@@ -663,6 +718,15 @@
         succ_pending_title: "予約リクエストを処理中です",
         succ_order: "予約番号",
         succ_status: "予約状況：担当者による確認待ちです。この受領通知は、車両の手配、予約の確定、またはレンタル契約の成立を示すものではありません。",
+        succ_line_order: "LINE公式アカウントを追加して予約番号を送信",
+        succ_line_friend: "LINE公式アカウントを追加",
+        succ_whatsapp: "WhatsAppで問い合わせ",
+        succ_wechat: "WeChatで問い合わせ",
+        succ_whatsapp_qr: "WhatsAppお問い合わせQRコード",
+        succ_wechat_qr: "WeChatお問い合わせQRコード",
+        succ_kakaotalk_note: "入力したKakaoTalk IDでスタッフが友だち追加します。「IDでの検索を許可」を有効にしてください。",
+        succ_contact_soon: "担当者ができるだけ早くご連絡します。",
+        succ_confirmation_required: "担当者の確認後に予約が成立します。",
         succ_processing: "処理中です。予約番号はまだ確定していません。",
         succ_line: "LINEで問い合わせる",
         succ_mail: "メールで問い合わせる",
@@ -741,6 +805,15 @@
         succ_pending_title: "예약 요청을 처리 중입니다",
         succ_order: "예약 번호",
         succ_status: "예약 상태: 담당자 확인 대기 중입니다. 이 안내는 차량 배정, 예약 확정 또는 차량 임대 계약의 성립을 의미하지 않습니다.",
+        succ_line_order: "LINE 공식 계정을 추가하고 예약 번호 보내기",
+        succ_line_friend: "LINE 공식 계정 추가",
+        succ_whatsapp: "WhatsApp으로 문의",
+        succ_wechat: "WeChat으로 문의",
+        succ_whatsapp_qr: "WhatsApp 고객센터 QR 코드",
+        succ_wechat_qr: "WeChat 고객센터 QR 코드",
+        succ_kakaotalk_note: "남겨 주신 KakaoTalk ID로 고객센터가 친구 추가를 합니다. ‘ID로 검색 허용’을 켜 주세요.",
+        succ_contact_soon: "고객센터에서 최대한 빨리 연락드리겠습니다.",
+        succ_confirmation_required: "고객센터에서 확인한 후 예약이 확정됩니다.",
         succ_processing: "요청을 처리 중입니다. 예약 번호는 아직 확인되지 않았습니다.",
         succ_line: "LINE으로 문의",
         succ_mail: "이메일로 문의",
@@ -757,6 +830,9 @@
     let currentLang = "zh";
     function setLang(lang) {
       currentLang = lang;
+      for (const element of document.querySelectorAll("[data-i18n-alt]")) {
+        element.alt = T[lang][element.dataset.i18nAlt];
+      }
       document.documentElement.lang = { zh: "zh-TW", jp: "ja", kr: "ko" }[lang] || lang;
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const key = el.dataset.i18n;
@@ -821,6 +897,38 @@
     const sameContact = document.getElementById("same-contact");
     const retryButton = document.getElementById("booking-retry");
     const pendingKey = "booking-v1:pending";
+    const preference = document.getElementById("preferred-contact");
+    function syncContactId() {
+      for (const channel of ["wechat", "kakaotalk"]) {
+        const selected = preference.value === channel;
+        document.getElementById("booking-" + channel + "-field").hidden = !selected;
+        const input = document.getElementById("booking-" + channel);
+        input.disabled = !selected;
+        input.required = selected;
+      }
+    }
+    preference.addEventListener("change", syncContactId);
+    window.addEventListener("pageshow", syncContactId);
+    syncContactId();
+
+    function showContactOptions(method, orderId) {
+      const direct = method === "email" || method === "phone";
+      const available = direct ? ["line", "whatsapp", "wechat"] :
+        method === "kakaotalk" ? ["line", "whatsapp"] : [method];
+      for (const channel of ["line", "whatsapp", "wechat"]) {
+        document.getElementById("booking-" + channel + "-channel").hidden = !available.includes(channel);
+      }
+      const line = document.getElementById("booking-line");
+      line.hidden = !orderId || !available.includes("line");
+      line.href = line.hidden ? "" : "https://line.me/R/oaMessage/@023kjcop/?text=" + encodeURIComponent("訂單 " + orderId);
+      const note = document.getElementById("booking-contact-note");
+      note.hidden = !direct && method !== "kakaotalk";
+      if (!note.hidden) {
+        note.dataset.i18n = direct ? "succ_contact_soon" : "succ_kakaotalk_note";
+        note.textContent = T[currentLang][note.dataset.i18n];
+      }
+    }
+
     retryButton.addEventListener("click", () => {
       success.hidden = true;
       form.hidden = false;
@@ -937,6 +1045,7 @@
           const bookingNumber = document.getElementById("booking-number");
           bookingNumber.querySelector("strong").textContent = recorded ? receipt.order_id : "";
           bookingNumber.hidden = !recorded;
+          showContactOptions(data.get("contact_preference"), recorded ? receipt.order_id : "");
           document.getElementById("booking-processing").hidden = !processing;
           retryButton.hidden = !processing;
               form.hidden = true;
