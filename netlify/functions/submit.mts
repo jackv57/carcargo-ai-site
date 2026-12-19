@@ -48,7 +48,7 @@ async function sendToGda(base: string, key: string, secret: string, order: Recor
     }
     const why = typeof reply?.error === "string" ? reply.error : "unknown";
     console.warn("gda_rejected", why);
-    return json({ error: "delivery_unknown", ...(debug ? { gda: why, secret_len: secret.length, secret_ccg: secret.startsWith("ccg_") } : {}) }, 502);
+    return json({ error: "delivery_unknown", ...(debug ? { gda: why } : {}) }, 502);
   } catch (e) {
     return json({ error: "delivery_unknown", ...(debug ? { gda: "fetch_" + (e as Error)?.name } : {}) }, 502);
   }
