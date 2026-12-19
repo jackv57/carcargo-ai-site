@@ -449,6 +449,22 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     assert.match(preview, /data-i18n="intake_status">這是測試預覽，請勿輸入真實旅客資料/);
     assert.doesNotMatch(preview, /<template|MAKE_(?:PREVIEW_|4066738_)?WEBHOOK|https:\/\/hook\./);
   });
+  test("production opens the booking form only when the live flag is set at build time", () => {
+    assert.doesNotMatch(renderPublicPage(markup, "production", false), /<form\b/);
+    assert.doesNotMatch(renderPublicPage(markup, "branch-deploy", true), /<form\b/);
+    const live = renderPublicPage(markup, "production", true);
+    assert.match(live, /id="booking-form"/);
+    const body = live.replace(/<script[\s\S]*?<\/script>/g, "");
+    assert.doesNotMatch(body, /尚未開放|預覽測試|測試預覽|data-i18n="(?:announcement_title|announcement_body|intake_status|form_title|privacy_status)"/);
+    assert.match(live, /href="#booking-section" class="btn" data-i18n="btn_book_online"/);
+    const preview = renderPublicPage(markup, "deploy-preview");
+    assert.match(preview, /data-i18n="intake_status">這是測試預覽/);
+    assert.doesNotMatch(preview.replace(/<script[\s\S]*?<\/script>/g, ""), /尚未開放/);
+    const dictionary = runInThisContext(scripts(live).match(/const T = ([\s\S]*?);\s*let currentLang/)[1].replace(/^\{/, "({") + ")");
+    for (const lang of ["zh", "en", "jp", "kr"]) {
+      for (const [, key] of live.matchAll(/data-i18n="([^"]+)"/g)) assert.ok(dictionary[lang][key], `${lang}: ${key}`);
+    }
+  });
   test("display and Preview have consistent closed notices and all supported translations", () => {
     const display = renderPublicPage(markup, "production");
     const preview = renderPublicPage(markup, "deploy-preview");

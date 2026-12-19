@@ -9,7 +9,7 @@
 | `GDA_SUPABASE_URL` | GDA 的 Supabase 網址（`https://<專案代碼>.supabase.co`） |
 | `GDA_SUPABASE_KEY` | Supabase publishable key |
 | `GDA_WEB_SECRET` | 與後台 Vault `ccg_make_secret` 相同的共用密碼，設為 secret |
-| `BOOKING_PRODUCTION_ENABLED` | 正式站設為 `true` 才收單；Deploy Preview 不受限，送出的單一律標為測試 |
+| `BOOKING_PRODUCTION_ENABLED` | 正式站設為 `true`（All scopes，建置與 Function 都讀得到）才收單，並在建置時把首頁換成「線上預約開放中」與表單；未設定時正式站維持「線上預約尚未開放」。Deploy Preview 一律顯示表單與測試提醒，送出的單一律標為測試 |
 
 任一後台設定缺少或網址不是 Supabase 網址時，回 503，不送出。
 
