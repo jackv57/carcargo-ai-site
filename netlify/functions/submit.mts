@@ -48,7 +48,7 @@ async function sendToGda(base: string, key: string, secret: string, order: Recor
     }
     const why = typeof reply?.error === "string" ? reply.error : "unknown";
     console.warn("gda_rejected", why);
-    return json({ error: "delivery_unknown", ...(debug ? { gda: why } : {}) }, 502);
+    return json({ error: "delivery_unknown", ...(debug ? { gda: why, secret_len: secret.length, secret_ccg: secret.startsWith("ccg_") } : {}) }, 502);
   } catch (e) {
     return json({ error: "delivery_unknown", ...(debug ? { gda: "fetch_" + (e as Error)?.name } : {}) }, 502);
   }
@@ -142,7 +142,7 @@ export default async (request: Request, context?: {
 
   const gdaUrl = Netlify.env.get("GDA_SUPABASE_URL")?.trim() ?? "";
   const gdaKey = Netlify.env.get("GDA_SUPABASE_KEY")?.trim() ?? "";
-  const gdaSecret = Netlify.env.get("GDA_WEB_SECRET") ?? "";
+  const gdaSecret = (Netlify.env.get("GDA_WEB_SECRET") ?? "").trim();
   if (!gdaHost.test(gdaUrl) || !gdaKey || !gdaSecret) return json({ error: "booking_unavailable" }, 503);
 
   form.sort();
