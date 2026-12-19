@@ -8,10 +8,8 @@ declare const Netlify: {
 
 const requiredBaseFields = ["service_type", "full_name", "email", "contact", "contact_preference"];
 const requiredAirportFields = ["flight", "datetime", "pickup", "dropoff"];
-const requiredCharterFields = ["charter_date", "hours", "areas"];
+const requiredCharterFields = ["charter_date", "charter_time", "hours", "areas"];
 const allowedServiceTypes = new Set(["dropoff", "pickup", "charter"]);
-const notificationServices = { dropoff: "airport_dropoff", pickup: "airport_pickup", charter: "charter" } as const;
-const makeWebhook = /^https:\/\/hook\.[a-z0-9-]+\.make\.com\/[A-Za-z0-9]+$/;
 const allowedContactMethods = new Set(["line", "whatsapp", "wechat", "kakaotalk", "email", "phone"]);
 const inFlight = new Map<string, { payload: string; result: Promise<Response> }>();
 
@@ -22,96 +20,33 @@ function validPhone(value: string) {
   return /^\+?[0-9][0-9 ().-]*$/.test(value) && /^\+?\d{7,15}$/.test(value.replace(/[ ().-]/g, ""));
 }
 
-async function notifyRecordedOrder(form: URLSearchParams, orderId: string, bookingUrl: string, previewPin: string | undefined,
-  priceQuote: Record<string, unknown>, messageId?: { channel: string; value: string }) {
-  const url = Netlify.env.get("MAKE_ORDER_NOTIFICATION_WEBHOOK_URL")?.trim();
-  const secret = Netlify.env.get("MAKE_ORDER_NOTIFICATION_SECRET");
-  if (!url && !secret) return;
-  if (!url || !secret || !makeWebhook.test(url) || url === bookingUrl ||
-      createHash("sha256").update(url).digest("hex") === previewPin) {
-    console.warn("booking_notification_invalid_config");
-    return;
-  }
+// GDA 後台（Supabase）的網站收單入口。成功後由後台的觸發器通知調度，這裡不另外通知。
+const gdaHost = /^https:\/\/[a-z0-9]{20}\.supabase\.co$/;
+const gdaOrderId = /^SLT?-[0-9a-f]{8}$/;
 
-  const service = notificationServices[form.get("service_type") as keyof typeof notificationServices];
-  const pickup = form.get("pickup");
-  const date = form.get("charter_date");
-  const hours = form.get("hours");
-  const datetime = form.get("datetime");
-  const dropoff = form.get("dropoff");
-  if (!pickup || (service === "charter"
-    ? !date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !hours || !/^[1-9]\d*$/.test(hours) || !Number.isSafeInteger(Number(hours))
-    : !datetime || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(datetime) || !dropoff)) {
-    console.warn("booking_notification_invalid_fields");
-    return;
-  }
-
-  const optional = (name: string) => form.get(name) ?? undefined;
-  const count = (name: string) => form.has(name) ? Number(form.get(name)) : undefined;
+async function sendToGda(base: string, key: string, secret: string, order: Record<string, string>, requestId: string) {
   try {
-    const response = await fetch(url, {
+    const response = await fetch(base + "/rest/v1/rpc/web_booking_submit", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      redirect: "error",
-      signal: AbortSignal.timeout(8_000),
-      body: JSON.stringify({
-        secret, orderId, service, pickup,
-        ...(service === "charter"
-          ? { charterDate: date, charterHours: Number(hours) }
-          : { datetime, dropoff, flight: optional("flight") }),
-        customerName: form.get("full_name"), customerPhone: optional("contact"),
-        whatsapp: optional("whatsapp"), email: optional("email"), contactPref: optional("contact_preference"),
-        passengers: count("passengers"), luggage: count("luggage"), notes: optional("notes"), source: "website",
-        ...priceQuote,
-        ...(messageId && { [messageId.channel === "wechat" ? "wechatId" : "kakaoTalkId"]: messageId.value }),
-      }),
-    });
-    if (response.status !== 200) {
-      console.warn("booking_notification_http_error", response.status);
-      return;
-    }
-    const reply = await response.json();
-    if (reply?.ok !== true || (reply.orderId !== orderId &&
-        !(reply.duplicate === true && reply.orderId === undefined))) {
-      console.warn("booking_notification_invalid_receipt");
-    }
-  } catch {
-    console.warn("booking_notification_delivery_unknown");
-  }
-}
-
-async function sendToMake(url: string, payload: string, requestId: string, afterRecorded: (orderId: string) => void) {
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: payload,
+      headers: { "Content-Type": "application/json", apikey: key },
+      body: JSON.stringify({ p_secret: secret, p_order: order }),
       redirect: "error",
       signal: AbortSignal.timeout(12_000),
     });
-
-    if (![200, 201, 202, 409].includes(response.status) ||
+    if (response.status !== 200 ||
         response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+      console.warn("gda_http_error", response.status);
       return json({ error: "delivery_unknown" }, 502);
     }
-    const receipt = await response.json();
-    const code = response.status;
-    if (receipt?.request_id !== requestId || receipt.code !== code) {
-      return json({ error: "delivery_unknown" }, 502);
+    const reply = await response.json();
+    if (reply?.ok === true && typeof reply.orderId === "string" && gdaOrderId.test(reply.orderId)) {
+      const code = reply.duplicate === true ? 200 : 201;
+      return json({ code, status: "recorded", request_id: requestId, order_id: reply.orderId }, code);
     }
-    if ((code === 200 || code === 201) && receipt.status === "recorded" &&
-        (receipt.order_id === `CCG-${requestId}` || receipt.order_id === `TCCG-${requestId}`)) {
-      try {
-        afterRecorded(receipt.order_id);
-      } catch {
-        console.warn("booking_notification_failed");
-      }
-      return json({ code, status: "recorded", request_id: requestId, order_id: receipt.order_id }, code);
+    if (reply?.ok === false && reply.error === "conflict") {
+      return json({ code: 409, status: "conflict", request_id: requestId, order_id: "" }, 409);
     }
-    if (receipt.order_id === "" && ((code === 202 && receipt.status === "processing") ||
-        (code === 409 && receipt.status === "conflict"))) {
-      return json({ code, status: receipt.status, request_id: requestId, order_id: "" }, code);
-    }
+    console.warn("gda_rejected", typeof reply?.error === "string" ? reply.error : "unknown");
     return json({ error: "delivery_unknown" }, 502);
   } catch {
     return json({ error: "delivery_unknown" }, 502);
@@ -172,11 +107,12 @@ export default async (request: Request, context?: {
 
   const missing = required.filter((key) => !form.has(key));
   if (missing.length) return json({ error: "invalid_fields", missing }, 400);
-  if (serviceType === "charter") {
-    const areas = form.get("areas");
-    const notes = form.get("notes");
-    form.set("notes", "Planned areas: " + areas + (notes ? "\n\n" + notes : ""));
-    form.delete("areas");
+  if (serviceType === "charter" && (!/^\d{4}-\d{2}-\d{2}$/.test(form.get("charter_date") ?? "") ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(form.get("charter_time") ?? "") || !["4", "8"].includes(form.get("hours") ?? ""))) {
+    return json({ error: "invalid_fields" }, 400);
+  }
+  if (serviceType !== "charter" && !/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(form.get("datetime") ?? "")) {
+    return json({ error: "invalid_fields" }, 400);
   }
 
   const whatsapp = form.get("whatsapp");
@@ -187,7 +123,6 @@ export default async (request: Request, context?: {
       !allowedContactMethods.has(preference)) {
     return json({ error: "invalid_fields" }, 400);
   }
-  let messageId: { channel: string; value: string } | undefined;
   if (preference === "wechat" || preference === "kakaotalk") {
     const field = preference === "wechat" ? "wechat_id" : "kakaotalk_id";
     const input = incoming[field];
@@ -195,11 +130,7 @@ export default async (request: Request, context?: {
     if (!value || value.length > 80 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(value)) {
       return json({ error: "invalid_fields", missing: [field] }, 400);
     }
-    messageId = { channel: preference, value };
-    // Preserve the ID in the existing Sheets notes mapping.
-    const notes = form.get("notes");
-    const label = preference === "wechat" ? "WeChat ID" : "KakaoTalk ID";
-    form.set("notes", label + ": " + value + (notes ? "\n\n" + notes : ""));
+    form.set(field, value);
   }
   for (const [key, min] of [["passengers", 1], ["luggage", 0]] as const) {
     const value = form.get(key);
@@ -208,19 +139,10 @@ export default async (request: Request, context?: {
     }
   }
 
-  const url = Netlify.env.get(preview ? "MAKE_PREVIEW_WEBHOOK_URL" : "MAKE_WEBHOOK_URL")?.trim();
-  const pin = Netlify.env.get(preview ? "MAKE_PREVIEW_WEBHOOK_SHA256" : "MAKE_4066738_WEBHOOK_SHA256");
-  // Require canonical Make host casing so the same receiver cannot have two URL digests.
-  if (!url || !makeWebhook.test(url) ||
-      createHash("sha256").update(url).digest("hex") !== pin) {
-    return json({ error: "booking_unavailable" }, 503);
-  }
-
-  // The production digest is only a deny reference in Preview. Never read the production URL there.
-  const otherPin = Netlify.env.get(preview ? "MAKE_4066738_WEBHOOK_SHA256" : "MAKE_PREVIEW_WEBHOOK_SHA256");
-  if ((preview && !/^[a-f0-9]{64}$/.test(otherPin ?? "")) || pin === otherPin) {
-    return json({ error: "booking_unavailable" }, 503);
-  }
+  const gdaUrl = Netlify.env.get("GDA_SUPABASE_URL")?.trim() ?? "";
+  const gdaKey = Netlify.env.get("GDA_SUPABASE_KEY")?.trim() ?? "";
+  const gdaSecret = Netlify.env.get("GDA_WEB_SECRET") ?? "";
+  if (!gdaHost.test(gdaUrl) || !gdaKey || !gdaSecret) return json({ error: "booking_unavailable" }, 503);
 
   form.sort();
   const requestFingerprint = createHash("sha256").update(form.toString(), "utf8").digest("hex");
@@ -235,9 +157,28 @@ export default async (request: Request, context?: {
     const value = incoming[name];
     if (typeof value === "string" && value.length <= 600) pricingFields.set(name, value.trim());
   }
-  const priceQuote = pricingFields.has("vehicleClass")
+  const priceQuote: Record<string, any> = pricingFields.has("vehicleClass")
     ? estimateBooking(pricing, Object.fromEntries(pricingFields)).quote
     : {};
+  const order: Record<string, string> = {
+    ...Object.fromEntries(form),
+    request_id: requestId,
+    request_fingerprint: requestFingerprint,
+    is_test: preview ? "true" : "false",
+  };
+  if (priceQuote.vehicleClass === "small" || priceQuote.vehicleClass === "large") order.vehicle_class = priceQuote.vehicleClass;
+  if (Number.isFinite(priceQuote.estimatedPrice)) order.estimated_price = String(priceQuote.estimatedPrice);
+  if (typeof priceQuote.priceBreakdown === "string") order.price_breakdown = priceQuote.priceBreakdown;
+  if (priceQuote.vehicleClass) order.pricing_version = String(pricing.version);
+  const picked = [
+    pricingFields.get("airport") && serviceType !== "charter" && "機場 " + pricingFields.get("airport"),
+    typeof priceQuote.region === "string" && priceQuote.region && "地區 " + priceQuote.region,
+    pricingFields.get("mountain") === "yes" && "山區路段",
+    Number(priceQuote.childSeats) > 0 && "兒童座椅 " + priceQuote.childSeats + " 張",
+    priceQuote.pickupSign === true && "舉牌",
+    !Number.isFinite(priceQuote.estimatedPrice) && "需人工報價",
+  ].filter(Boolean);
+  if (picked.length) order.notes = "【估價選項】" + picked.join("、") + (order.notes ? "\n" + order.notes : "");
   const inFlightKey = deployContext + ":" + requestId;
   let booking = inFlight.get(inFlightKey);
   if (booking && booking.payload !== payload) {
@@ -246,16 +187,7 @@ export default async (request: Request, context?: {
   if (!booking) {
     booking = {
       payload,
-      result: sendToMake(url, payload, requestId, (orderId) => {
-        if (!preview && orderId.startsWith("CCG-")) {
-          if (!context?.waitUntil) {
-            console.warn("booking_notification_background_unavailable");
-            return;
-          }
-          context.waitUntil(Promise.resolve().then(() => notifyRecordedOrder(form, orderId, url, otherPin, priceQuote, messageId))
-            .catch(() => console.warn("booking_notification_failed")));
-        }
-      }).finally(() => inFlight.delete(inFlightKey)),
+      result: sendToGda(gdaUrl, gdaKey, gdaSecret, order, requestId).finally(() => inFlight.delete(inFlightKey)),
     };
     inFlight.set(inFlightKey, booking);
   }

@@ -318,6 +318,7 @@
           
           <div id="charter-fields" class="hidden">
             <label data-i18n="f_c_date">Date</label><input type="date" name="charter_date" />
+            <label data-i18n="f_c_time">Start Time</label><input type="time" name="charter_time" />
             <label data-i18n="f_c_hours">Duration</label>
             <select name="hours">
               <option value="4" data-i18n="opt_4h">Half-day (4 Hours)</option>
@@ -527,6 +528,7 @@
         f_pickup: "上車地點 *",
         f_dropoff: "下車地點 *",
         f_c_date: "包車日期",
+        f_c_time: "出發時間",
         f_c_hours: "包車時數",
         opt_4h: "半日 (4小時)",
         opt_8h: "全日 (8小時)",
@@ -614,6 +616,7 @@
         f_pickup: "Pickup Loc *",
         f_dropoff: "Drop-off Loc *",
         f_c_date: "Date",
+        f_c_time: "Start Time",
         f_c_hours: "Duration",
         opt_4h: "Half-day",
         opt_8h: "Full-day",
@@ -701,6 +704,7 @@
         f_pickup: "乗車地 *",
         f_dropoff: "降車地 *",
         f_c_date: "日付",
+        f_c_time: "出発時刻",
         f_c_hours: "時間",
         opt_4h: "半日",
         opt_8h: "1日",
@@ -788,6 +792,7 @@
         f_pickup: "승차 *",
         f_dropoff: "하차 *",
         f_c_date: "날짜",
+        f_c_time: "출발 시간",
         f_c_hours: "시간",
         opt_4h: "반일",
         opt_8h: "전일",
@@ -860,6 +865,7 @@
         input.required = airportRequired;
       });
       charterFields.querySelector('input[name="charter_date"]').required = !airportRequired;
+      charterFields.querySelector('input[name="charter_time"]').required = !airportRequired;
       charterFields.querySelector('input[name="areas"]').required = !airportRequired;
       charterFields.querySelector('input[name="charter_pickup"]').required = !airportRequired;
     }
@@ -1028,7 +1034,7 @@
         const code = response.status;
         const matchingReceipt = receipt?.request_id === requestId && receipt.code === code;
         const recorded = matchingReceipt && (code === 200 || code === 201) && receipt.status === "recorded" &&
-          (receipt.order_id === "CCG-" + requestId || receipt.order_id === "TCCG-" + requestId);
+          /^SLT?-[0-9a-f]{8}$/.test(String(receipt.order_id));
         const processing = matchingReceipt && code === 202 && receipt.status === "processing" && receipt.order_id === "";
         const conflict = matchingReceipt && code === 409 && receipt.status === "conflict" && receipt.order_id === "";
 
