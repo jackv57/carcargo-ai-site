@@ -24,7 +24,7 @@ function validPhone(value: string) {
 const gdaHost = /^https:\/\/[a-z0-9]{20}\.supabase\.co$/;
 const gdaOrderId = /^SLT?-[0-9a-f]{8}$/;
 
-async function sendToGda(base: string, key: string, secret: string, order: Record<string, string>, requestId: string) {
+async function sendToGda(base: string, key: string, secret: string, order: Record<string, string>, requestId: string, debug = false) {
   try {
     const response = await fetch(base + "/rest/v1/rpc/web_booking_submit", {
       method: "POST",
@@ -36,7 +36,7 @@ async function sendToGda(base: string, key: string, secret: string, order: Recor
     if (response.status !== 200 ||
         response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
       console.warn("gda_http_error", response.status);
-      return json({ error: "delivery_unknown" }, 502);
+      return json({ error: "delivery_unknown", ...(debug ? { gda: "http_" + response.status } : {}) }, 502);
     }
     const reply = await response.json();
     if (reply?.ok === true && typeof reply.orderId === "string" && gdaOrderId.test(reply.orderId)) {
@@ -46,10 +46,11 @@ async function sendToGda(base: string, key: string, secret: string, order: Recor
     if (reply?.ok === false && reply.error === "conflict") {
       return json({ code: 409, status: "conflict", request_id: requestId, order_id: "" }, 409);
     }
-    console.warn("gda_rejected", typeof reply?.error === "string" ? reply.error : "unknown");
-    return json({ error: "delivery_unknown" }, 502);
-  } catch {
-    return json({ error: "delivery_unknown" }, 502);
+    const why = typeof reply?.error === "string" ? reply.error : "unknown";
+    console.warn("gda_rejected", why);
+    return json({ error: "delivery_unknown", ...(debug ? { gda: why } : {}) }, 502);
+  } catch (e) {
+    return json({ error: "delivery_unknown", ...(debug ? { gda: "fetch_" + (e as Error)?.name } : {}) }, 502);
   }
 }
 
@@ -187,7 +188,7 @@ export default async (request: Request, context?: {
   if (!booking) {
     booking = {
       payload,
-      result: sendToGda(gdaUrl, gdaKey, gdaSecret, order, requestId).finally(() => inFlight.delete(inFlightKey)),
+      result: sendToGda(gdaUrl, gdaKey, gdaSecret, order, requestId, preview).finally(() => inFlight.delete(inFlightKey)),
     };
     inFlight.set(inFlightKey, booking);
   }
