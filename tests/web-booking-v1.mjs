@@ -423,7 +423,13 @@ export async function runTests(root = new URL("../", import.meta.url)) {
         }
         const line = p.get("booking-line");
         assert.equal(line.hidden, !visible.includes("line"));
-        if (!line.hidden) assert.equal(new URL(line.href).searchParams.get("text"), "訂單 SLT-1a2b3c4d");
+        if (!line.hidden) {
+          assert.equal(new URL(line.href).searchParams.get("text"), "SLT-1a2b3c4d ");
+          assert.match(line.href, /^https:\/\/line\.me\/R\/oaMessage\/@tsn7214q\//);
+        }
+        const statusLink = p.get("booking-status-link");
+        assert.equal(statusLink.hidden, false);
+        assert.equal(statusLink.href, "/?ref=SLT-1a2b3c4d#order-status");
         if (preference === "kakaotalk") assert.equal(p.get("booking-contact-note").dataset.i18n, "succ_kakaotalk_note");
         if (["email", "phone"].includes(preference)) assert.equal(p.get("booking-contact-note").dataset.i18n, "succ_contact_soon");
         assert.ok(runInContext(`T.${lang}.succ_confirmation_required && T.${lang}.succ_whatsapp_qr && T.${lang}.succ_wechat_qr`, p.context));
