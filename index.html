@@ -414,7 +414,7 @@
           <button id="status-submit" class="btn" type="submit" data-i18n="status_btn">查詢</button>
         </form>
         <p id="status-message" role="status" hidden></p>
-        <dl id="status-result" hidden style="margin-top:24px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;"></dl>
+        <dl id="status-result" hidden style="margin-top:24px;display:none;grid-template-columns:auto 1fr;gap:8px 16px;"></dl>
       </div>
     </section>
     </template>
@@ -1315,6 +1315,7 @@
         if (order.driver.car) statusRow("status_car", order.driver.car);
       }
       statusResult.hidden = false;
+      statusResult.style.display = "grid";
     }
     document.querySelectorAll(".lang-switcher button").forEach(button =>
       button.addEventListener("click", () => { if (lastOrder) renderOrder(lastOrder); }));
@@ -1323,6 +1324,7 @@
       const ref = statusRef.value.trim().replace(/\s+/g, "").replace(/^(slt?)[-_]?/i, (m, p) => p.toUpperCase() + "-");
       const last4 = statusLast4.value.trim();
       statusResult.hidden = true;
+      statusResult.style.display = "none";
       lastOrder = null;
       if (!/^SLT?-[0-9a-f]{8}$/i.test(ref) || !/^[0-9]{4}$/.test(last4)) { statusSay("status_invalid"); return; }
       statusBtn.disabled = true;
