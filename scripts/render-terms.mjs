@@ -25,8 +25,8 @@ function render(markdown) {
   }).join("\n");
 }
 
-export async function renderTerms(root) {
+export async function renderTerms(root, name = "terms") {
   return (await Promise.all(languages.map(async ([file, lang, notice]) =>
     '<div class="terms-language" lang="' + lang + '"><p>' + escape(notice) + "</p>" +
-    render(await readFile(join(root, "assets", "terms-" + file + ".md"), "utf8")) + "</div>"))).join("\n");
+    render(await readFile(join(root, "assets", name + "-" + file + ".md"), "utf8")) + "</div>"))).join("\n");
 }

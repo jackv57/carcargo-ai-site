@@ -1,15 +1,17 @@
 ## 1. Services and booking confirmation
 
-1. Car Car Go provides transfers between locations in Taiwan and Taoyuan International Airport (TPE) or Taipei Songshan Airport (TSA), and charter service starting in Taipei or New Taipei City.
-2. Submitting a request online does not establish a booking. A booking is established after customer service confirms the vehicle and price and replies by phone, LINE, WhatsApp, or email.
+1. This website is operated by Carcargo趕飛機 (the "Platform"). The Platform provides transfers between locations in Taiwan and Taoyuan International Airport (TPE) or Taipei Songshan Airport (TSA), and charter service starting in Taipei or New Taipei City.
+2. Submitting a request online does not establish a booking. A booking is established after customer service confirms the vehicle and price and replies by phone, LINE, WhatsApp, or email. Customer service confirms within 24 hours of receiving a request.
 3. Website prices are estimates. The actual amount is subject to confirmation by customer service.
 4. Transfer classes are sedan (5 seats) and van (9 seats). The assigned vehicle depends on dispatch availability on the day and specific models are not guaranteed.
+5. The Platform arranges bookings and customer service. Trips are performed by partner drivers or fleets holding licensed commercial plates, and the performing driver and their insurance are responsible for the journey.
+6. Rush bookings starting less than 24 hours after submission cost an extra NT$100 and a vehicle is not guaranteed. If no vehicle is available, the booking is cancelled free of charge.
 
 ## 2. Fares and quotes
 
 1. Airport fares depend on the airport, direction, pickup or drop-off area, and vehicle class, according to the website rate table.
 2. Remote or mountain locations in Taipei or New Taipei carry an NT$300 or NT$500 surcharge. See the rate table for applicable areas.
-3. There is no late-night surcharge.
+3. Trips between 00:00 and 07:00 cost an extra NT$100. During the Lunar New Year holiday, each booking costs an extra NT$500 from New Year's Eve to the 2nd day, and NT$300 from the 3rd to the 5th day. These surcharges are not in the website estimate; customer service states the total when confirming.
 4. Airport fares include tolls and exclude the 5% invoice tax. Request an invoice when booking. The driver covers airport parking without charging the customer separately. Charter inclusions and exclusions are in Section 5.
 5. Customer service quotes unlisted areas and special itineraries individually.
 
@@ -81,6 +83,11 @@ Out-of-area charter overtime is NT$400 per hour for a sedan and NT$600 for a van
 ## 9. Payment, personal information, and contact
 
 1. Airport transfers are payable in cash to the driver after service. Charters require a deposit of one third of the total. Contact customer service for payment arrangements. Pay the balance in cash to the driver at the end.
-2. Names, phone numbers, email addresses, flight information, and addresses are used only to arrange and communicate about the trip, and are shared only with the driver performing that booking.
+2. Personal information is handled under this website's Privacy Policy.
 3. Customer service email: support@carcargo-ai.com.
 4. The latest website announcement applies when these terms change. Confirmed bookings remain governed by the terms in effect at booking.
+
+## 10. Complaints and disputes
+
+1. Send feedback or complaints to LINE customer service @tsn7214q or support@carcargo-ai.com.
+2. These terms are governed by the laws of the Republic of China (Taiwan). The Taiwan Taipei District Court has jurisdiction at first instance over disputes, unless mandatory law provides otherwise.
