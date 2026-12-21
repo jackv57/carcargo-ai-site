@@ -98,7 +98,6 @@ export default async (request: Request, context?: {
   const form = new URLSearchParams();
   const optional = ["whatsapp", "passengers", "luggage", "notes"];
   if (serviceType === "charter") optional.push("pickup");
-  if (serviceType === "dropoff") optional.push("flight_departure");
   for (const key of [...required, ...optional]) {
     const value = incoming[serviceType === "charter" && key === "pickup" ? "charter_pickup" : key];
     if (value === undefined) continue;
@@ -116,9 +115,6 @@ export default async (request: Request, context?: {
   if (serviceType !== "charter" && !/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(form.get("datetime") ?? "")) {
     return json({ error: "invalid_fields" }, 400);
   }
-
-  const departure = form.get("flight_departure");
-  if (departure && !/^([01]\d|2[0-3]):[0-5]\d$/.test(departure)) return json({ error: "invalid_fields" }, 400);
 
   const whatsapp = form.get("whatsapp");
   const preference = form.get("contact_preference") ?? "";
@@ -184,11 +180,6 @@ export default async (request: Request, context?: {
     !Number.isFinite(priceQuote.estimatedPrice) && "需人工報價",
   ].filter(Boolean);
   if (picked.length) order.notes = "【估價選項】" + picked.join("、") + (order.notes ? "\n" + order.notes : "");
-  // 送機的航班起飛時間放進備註第一行，後台與派單卡都看得到；不另外送欄位給後台
-  if (order.flight_departure) {
-    order.notes = "【航班起飛】" + order.flight_departure + (order.notes ? "\n" + order.notes : "");
-    delete order.flight_departure;
-  }
   const inFlightKey = deployContext + ":" + requestId;
   let booking = inFlight.get(inFlightKey);
   if (booking && booking.payload !== payload) {
