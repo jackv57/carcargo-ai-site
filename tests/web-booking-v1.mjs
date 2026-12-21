@@ -61,6 +61,16 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     }), context) };
   }
 
+  test("dropoff flight departure time goes first in the notes and is checked", async () => {
+    const s = server();
+    const ok = await s.send({ ...sample, service_type: "dropoff", flight_departure: "16:40" });
+    assert.equal(ok.status, 201);
+    assert.match(s.calls[0].notes, /^【航班起飛】16:40\n/);
+    assert.equal("flight_departure" in s.calls[0], false);
+    const bad = await s.send({ ...sample, service_type: "dropoff", flight_departure: "25:00", request_id: crypto.randomUUID() });
+    assert.equal(bad.status, 400);
+  });
+
   test("sends the order to the GDA back office with pricing and Taiwan local time", async () => {
     const s = server();
     const fields = { airport: "TPE", region: "新北市金山區", vehicleClass: "small", childSeats: "2",
@@ -424,7 +434,7 @@ export async function runTests(root = new URL("../", import.meta.url)) {
         const line = p.get("booking-line");
         assert.equal(line.hidden, !visible.includes("line"));
         if (!line.hidden) {
-          assert.equal(new URL(line.href).searchParams.get("text"), "SLT-1a2b3c4d ");
+          assert.equal(decodeURIComponent(new URL(line.href).search.slice(1)), "SLT-1a2b3c4d "); // LINE 不認 text=，直接放訊息
           assert.match(line.href, /^https:\/\/line\.me\/R\/oaMessage\/@tsn7214q\//);
         }
         const statusLink = p.get("booking-status-link");

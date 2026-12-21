@@ -308,8 +308,12 @@
           
           <div id="airport-fields">
             <label data-i18n="f_flight">Flight Number</label><input type="text" name="flight" required placeholder="AA123" />
-            <label for="booking-time" data-i18n="f_time">Pickup Date & Time</label><input id="booking-time" type="datetime-local" name="datetime" required />
-            <small id="flight-arrival-hint" hidden>接機請填航班抵達時間（台灣時間） / Enter flight arrival time (Taiwan time)</small>
+            <div id="flight-departure-field">
+              <label for="booking-flight-departure" data-i18n="f_flight_departure">航班起飛時間</label>
+              <input id="booking-flight-departure" type="time" name="flight_departure" required />
+            </div>
+            <label for="booking-time" id="booking-time-label" data-i18n="f_time_dropoff">上車時間</label><input id="booking-time" type="datetime-local" name="datetime" required />
+            <small id="booking-time-hint" data-i18n="f_time_dropoff_hint">請填希望司機來接您的時間（台灣時間）。</small>
             <div class="grid-2">
               <div><label data-i18n="f_pickup">Pickup Location *</label><input type="text" name="pickup" required placeholder="Location/Airport" /></div>
               <div><label data-i18n="f_dropoff">Drop-off Location *</label><input type="text" name="dropoff" required placeholder="Location/Airport" /></div>
@@ -582,6 +586,11 @@
         f_contact: "聯絡電話 *",
         sec_trip: "行程資訊",
         f_flight: "航班編號",
+        f_flight_departure: "航班起飛時間（台灣時間）",
+        f_time_dropoff: "上車時間",
+        f_time_dropoff_hint: "請填希望司機來接您的時間（台灣時間），建議比起飛時間早 3 小時以上。",
+        f_time_pickup: "航班抵達時間",
+        f_time_pickup_hint: "請填航班預定抵達時間（台灣時間），司機會依實際抵達時間接機。",
         f_time: "接送時間",
         nav_rates: "查看價目",
         f_pickup: "上車地點 *",
@@ -713,6 +722,11 @@
         f_contact: "Phone *",
         sec_trip: "Trip Details",
         f_flight: "Flight No.",
+        f_flight_departure: "Flight departure time (Taiwan time)",
+        f_time_dropoff: "Pickup time",
+        f_time_dropoff_hint: "When the driver should pick you up (Taiwan time). We suggest at least 3 hours before departure.",
+        f_time_pickup: "Flight arrival time",
+        f_time_pickup_hint: "Scheduled arrival time (Taiwan time). The driver follows the actual arrival time.",
         f_time: "Pickup Time",
         nav_rates: "View rates",
         f_pickup: "Pickup Loc *",
@@ -844,6 +858,11 @@
         f_contact: "電話番号 *",
         sec_trip: "行程",
         f_flight: "便名",
+        f_flight_departure: "出発時刻（台湾時間）",
+        f_time_dropoff: "お迎え時刻",
+        f_time_dropoff_hint: "運転手がお迎えに伺う時刻（台湾時間）。出発の3時間以上前をおすすめします。",
+        f_time_pickup: "到着時刻",
+        f_time_pickup_hint: "便の到着予定時刻（台湾時間）。運転手は実際の到着時刻に合わせてお迎えします。",
         f_time: "日時",
         nav_rates: "料金を見る",
         f_pickup: "乗車地 *",
@@ -975,6 +994,11 @@
         f_contact: "연락처 *",
         sec_trip: "일정",
         f_flight: "편명",
+        f_flight_departure: "출발 시간(대만 시간)",
+        f_time_dropoff: "픽업 시간",
+        f_time_dropoff_hint: "기사가 모시러 갈 시간(대만 시간)입니다. 출발 3시간 전 이상을 권장합니다.",
+        f_time_pickup: "도착 시간",
+        f_time_pickup_hint: "항공편 도착 예정 시간(대만 시간)입니다. 기사는 실제 도착 시간에 맞춰 픽업합니다.",
         f_time: "시간",
         nav_rates: "요금 보기",
         f_pickup: "승차 *",
@@ -1056,6 +1080,18 @@
       charterFields.querySelector('input[name="charter_time"]').required = !airportRequired;
       charterFields.querySelector('input[name="areas"]').required = !airportRequired;
       charterFields.querySelector('input[name="charter_pickup"]').required = !airportRequired;
+      // 送機：航班起飛時間＋上車時間；接機：航班抵達時間就是用車時間
+      const dropoff = serviceType === "dropoff";
+      const departure = document.getElementById("booking-flight-departure");
+      document.getElementById("flight-departure-field").hidden = !dropoff;
+      departure.disabled = !dropoff;
+      departure.required = dropoff;
+      const timeKey = dropoff ? "f_time_dropoff" : "f_time_pickup";
+      for (const [id, key] of [["booking-time-label", timeKey], ["booking-time-hint", timeKey + "_hint"]]) {
+        const el = document.getElementById(id);
+        el.dataset.i18n = key;
+        el.textContent = T[currentLang][key];
+      }
     }
     setFieldRequirements(hiddenInput.value);
     
@@ -1117,7 +1153,7 @@
       statusLink.href = orderId ? "/?ref=" + encodeURIComponent(orderId) + "#order-status" : "";
       const line = document.getElementById("booking-line");
       line.hidden = !orderId || !available.includes("line");
-      line.href = line.hidden ? "" : "https://line.me/R/oaMessage/@tsn7214q/?text=" + encodeURIComponent(orderId + " ");
+      line.href = line.hidden ? "" : "https://line.me/R/oaMessage/@tsn7214q/?" + encodeURIComponent(orderId + " ");
       const note = document.getElementById("booking-contact-note");
       note.hidden = !direct && method !== "kakaotalk";
       if (!note.hidden) {
