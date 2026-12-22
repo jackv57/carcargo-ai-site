@@ -188,6 +188,8 @@ export default async (request: Request, context?: {
     incoming.driverLanguage === "ja" && "指定日語司機（安排到加收 1,000）",
     !Number.isFinite(priceQuote.estimatedPrice) && "需人工報價",
   ].filter(Boolean);
+  // 客人下單時的網站語言，後台寄確認信時預帶
+  if (typeof incoming.lang === "string" && ["zh", "en", "ja", "ko"].includes(incoming.lang)) order.lang = incoming.lang;
   if (picked.length) order.notes = "【估價選項】" + picked.join("、") + (order.notes ? "\n" + order.notes : "");
   const inFlightKey = deployContext + ":" + requestId;
   let booking = inFlight.get(inFlightKey);

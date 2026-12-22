@@ -1253,7 +1253,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: AbortSignal.timeout(18_000),
-          body: JSON.stringify({ ...Object.fromEntries(data), request_id: requestId })
+          body: JSON.stringify({ ...Object.fromEntries(data), request_id: requestId, lang: { jp: "ja", kr: "ko" }[currentLang] || currentLang })
         });
         const receipt = await response.json();
         const code = response.status;

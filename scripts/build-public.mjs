@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { renderTerms } from "./render-terms.mjs";
 
 const files = [
-  "index.html", "robots.txt", "sitemap.xml", "llms.txt",
+  "index.html", "confirm.html", "robots.txt", "sitemap.xml", "llms.txt",
   "assets/hero-airport-transfer.jpg", "assets/carcargo-logo-original.png",
   "assets/carcargo-logo.png", "assets/apple-touch-icon.png", "assets/favicon.png",
   "assets/whatsapp-qr.jpg", "assets/wechat-qr.jpg",

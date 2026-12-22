@@ -509,7 +509,7 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     const target = await mkdtemp(join(tmpdir(), "ccg-public-test-"));
     try {
       await buildPublic(fileURLToPath(root), target);
-      assert.equal((await readdir(target)).sort().join(","), "assets,index.html,llms.txt,robots.txt,sitemap.xml");
+      assert.equal((await readdir(target)).sort().join(","), "assets,confirm.html,index.html,llms.txt,robots.txt,sitemap.xml");
       const html = await readFile(join(target, "index.html"), "utf8");
       for (const locale of ["zh-TW", "en", "ja", "ko"]) assert.ok(html.includes('class="terms-language" lang="' + locale + '"'));
       assert.equal((html.match(/class="terms-language"/g) ?? []).length, 4);
