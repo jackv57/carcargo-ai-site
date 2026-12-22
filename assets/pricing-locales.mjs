@@ -73,6 +73,15 @@ export const formCopy = {
   ko: fields("공항","지역 분류","구·지역","차종","산간 구간","어린이 카시트","픽업 이름표","픽업 후 차량 대절","대절 차종","픽업 후 대절 시간","경유지 있음(별도 견적)","경유지 주소(세미콜론 또는 줄바꿈으로 구분)","기타 지역","선택","목록에 없음","항공편 도착 시각을 대만 현지 시간으로 입력해 주세요.","요금 규정"),
 };
 
+// 加購：寵物、大型行李／輪椅、指定外語司機
+const extras = {
+  zh: { pet: "寵物同行（每趟 200 元）", bigLuggage: "大型行李或輪椅（免費，客服確認車型）", driverLanguage: "指定司機語言（安排到才加收 1,000 元，不保證）", langNone: "不指定", langEn: "英語", langJa: "日語" },
+  en: { pet: "Travelling with a pet (NT$200 per trip)", bigLuggage: "Oversized luggage or wheelchair (free; we confirm the vehicle)", driverLanguage: "Driver language (NT$1,000 only if arranged; not guaranteed)", langNone: "No preference", langEn: "English", langJa: "Japanese" },
+  ja: { pet: "ペット同伴（1回 NT$200）", bigLuggage: "大型荷物・車いす（無料、車種は担当者が確認）", driverLanguage: "運転手の言語指定（手配できた場合のみ NT$1,000、保証なし）", langNone: "指定なし", langEn: "英語", langJa: "日本語" },
+  ko: { pet: "반려동물 동반(1회 NT$200)", bigLuggage: "대형 짐 또는 휠체어(무료, 차종은 고객센터 확인)", driverLanguage: "기사 언어 지정(배정 시에만 NT$1,000, 보장 안 됨)", langNone: "지정 안 함", langEn: "영어", langJa: "일본어" },
+};
+for (const locale of Object.keys(formCopy)) Object.assign(formCopy[locale], extras[locale]);
+
 export const fareCopy = {
   zh: ["深夜不加價","每張","停靠點","超過 15 km 每公里","接機等候免費分鐘","之後每小時（不足一小時以一小時計）","最多乘客","台北市、新北市上車；外縣市一日遊依最遠目的地計價。山區或未列地區另行報價。","前 10 分鐘不收超時費，第 11 分鐘起每小時計費，不足一小時計一小時。","含旅客乘車保險、駕駛誤餐費、油資、停車費及 ETC 過路費。","不含 5% 發票稅金。司機可在合法地點等候；客人指定停車場時由客人付該筆停車費。外縣市過夜住宿補貼每晚 NT$1,000。","接機接續包車減免 {discount}，包車從航班實際抵達 60 分鐘後開始；提早出發則從出發時起算。"],
   en: ["No late-night surcharge","per seat","Additional stops","over 15 km, per km","Free airport pickup waiting (minutes)","then per hour (partial hours rounded up)","Maximum passengers","Pickup in Taipei or New Taipei. Out-of-area day trips are priced by the farthest destination; mountain or unlisted routes require a quote.","The first 10 minutes of overtime are free. From minute 11, partial hours are rounded up.","Includes passenger insurance, driver meal compensation, fuel, parking and ETC tolls.","Excludes the 5% invoice tax. Drivers may wait in any legal location. Customers pay for specifically requested parking lots. Overnight stays outside the area add NT$1,000 per night.","Airport pickup plus charter receives a {discount} discount. Charter time starts 60 minutes after actual flight arrival, or at departure if earlier."],

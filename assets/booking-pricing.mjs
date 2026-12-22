@@ -27,12 +27,12 @@ function integer(value) {
 }
 
 const breakdownNames = {
-  zh: ["基本", "偏遠", "座椅", "舉牌", "包車", "接續優惠"],
-  en: ["Base", "Remote area", "Child seats", "Pickup sign", "Charter", "Combination discount"],
-  ja: ["基本", "遠方加算", "チャイルドシート", "出迎えボード", "貸切", "セット割引"],
-  ko: ["기본", "외곽 할증", "카시트", "픽업 이름표", "대절", "결합 할인"],
+  zh: ["基本", "偏遠", "座椅", "舉牌", "包車", "接續優惠", "寵物"],
+  en: ["Base", "Remote area", "Child seats", "Pickup sign", "Charter", "Combination discount", "Pet"],
+  ja: ["基本", "遠方加算", "チャイルドシート", "出迎えボード", "貸切", "セット割引", "ペット"],
+  ko: ["기본", "외곽 할증", "카시트", "픽업 이름표", "대절", "결합 할인", "반려동물"],
 };
-const breakdownKeys = ["base", "remote", "seat", "sign", "charter", "discount"];
+const breakdownKeys = ["base", "remote", "seat", "sign", "charter", "discount", "pet"];
 export function formatBreakdown(parts, locale = "zh") {
   const format = new Intl.NumberFormat("en-US");
   return parts.filter(([, price]) => price !== 0)
@@ -77,10 +77,12 @@ export function estimateBooking(pricing, data) {
   const charterRate = outsideCharter
     ? (tier?.hours === charterHours ? tier[vehicleClass] : undefined)
     : entry?.["hours" + charterHours];
-  const parts = charter ? [["charter", charterRate]] : [
+  const pet = data.pet === "yes" ? pricing.addOns.pet?.perTrip ?? 0 : 0;
+  const parts = charter ? [["charter", charterRate], ["pet", pet]] : [
     ["base", base], ["remote", remoteSurcharge], ["seat", childSeats * pricing.addOns.childSeat.perSeat],
     ["sign", pickupSign ? sign : 0],
     ...(combined ? [["charter", charterRate], ["discount", -pricing.charter.pickupThenCharter.discount]] : []),
+    ["pet", pet],
   ];
   const quoted = allowedVehicle && !overCapacity && !!region &&
     (!(charter || combined) || (greaterTaipei && !mountain && remoteSurcharge === 0)) &&

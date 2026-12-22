@@ -72,6 +72,15 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     assert.equal(bad.status, 400);
   });
 
+  test("pet adds NT$200; luggage and driver language go to the notes", async () => {
+    const s = server();
+    const ok = await s.send({ ...sample, airport: "TPE", region: "台北市中正區", vehicleClass: "small", pet: "yes", bigLuggage: "yes", driverLanguage: "ja" });
+    assert.equal(ok.status, 201);
+    const sent = s.calls[0];
+    assert.match(sent.price_breakdown, /寵物 200/);
+    assert.match(sent.notes, /寵物同行、大型行李或輪椅（請確認車型）、指定日語司機（安排到加收 1,000）/);
+  });
+
   test("sends the order to the GDA back office with pricing and Taiwan local time", async () => {
     const s = server();
     const fields = { airport: "TPE", region: "新北市金山區", vehicleClass: "small", childSeats: "2",

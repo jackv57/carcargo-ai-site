@@ -159,7 +159,7 @@ export default async (request: Request, context?: {
   });
   const pricingFields = new URLSearchParams(form);
   for (const name of ["airport", "vehicleClass", "region", "mountain", "childSeats", "pickupSign",
-    "hasStops", "extraStops", "pickupCharter", "charterVehicle", "combinedHours", "charterDestination"]) {
+    "hasStops", "extraStops", "pickupCharter", "charterVehicle", "combinedHours", "charterDestination", "pet"]) {
     const value = incoming[name];
     if (typeof value === "string" && value.length <= 600) pricingFields.set(name, value.trim());
   }
@@ -182,6 +182,10 @@ export default async (request: Request, context?: {
     pricingFields.get("mountain") === "yes" && "山區路段",
     Number(priceQuote.childSeats) > 0 && "兒童座椅 " + priceQuote.childSeats + " 張",
     priceQuote.pickupSign === true && "舉牌",
+    incoming.pet === "yes" && "寵物同行",
+    incoming.bigLuggage === "yes" && "大型行李或輪椅（請確認車型）",
+    incoming.driverLanguage === "en" && "指定英語司機（安排到加收 1,000）",
+    incoming.driverLanguage === "ja" && "指定日語司機（安排到加收 1,000）",
     !Number.isFinite(priceQuote.estimatedPrice) && "需人工報價",
   ].filter(Boolean);
   if (picked.length) order.notes = "【估價選項】" + picked.join("、") + (order.notes ? "\n" + order.notes : "");
