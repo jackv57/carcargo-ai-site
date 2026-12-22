@@ -106,6 +106,11 @@ export default async (request: Request, context?: {
     if (normalized) form.set(key, normalized);
   }
 
+  // 接機：上車地點就是機場，由所選機場帶入
+  if (serviceType === "pickup" && !form.has("pickup")) {
+    const airport = typeof incoming.airport === "string" ? incoming.airport.trim() : "";
+    form.set("pickup", airport === "TSA" ? "松山機場（TSA）" : "桃園機場（TPE）");
+  }
   const missing = required.filter((key) => !form.has(key));
   if (missing.length) return json({ error: "invalid_fields", missing }, 400);
   if (serviceType === "charter" && (!/^\d{4}-\d{2}-\d{2}$/.test(form.get("charter_date") ?? "") ||
@@ -154,7 +159,7 @@ export default async (request: Request, context?: {
   });
   const pricingFields = new URLSearchParams(form);
   for (const name of ["airport", "vehicleClass", "region", "mountain", "childSeats", "pickupSign",
-    "hasStops", "extraStops", "pickupCharter", "charterVehicle", "combinedHours", "charterDestination"]) {
+    "hasStops", "extraStops", "pickupCharter", "charterVehicle", "combinedHours", "charterDestination", "pet"]) {
     const value = incoming[name];
     if (typeof value === "string" && value.length <= 600) pricingFields.set(name, value.trim());
   }
@@ -177,8 +182,14 @@ export default async (request: Request, context?: {
     pricingFields.get("mountain") === "yes" && "山區路段",
     Number(priceQuote.childSeats) > 0 && "兒童座椅 " + priceQuote.childSeats + " 張",
     priceQuote.pickupSign === true && "舉牌",
+    incoming.pet === "yes" && "寵物同行",
+    incoming.bigLuggage === "yes" && "大型行李或輪椅（請確認車型）",
+    incoming.driverLanguage === "en" && "指定英語司機（安排到加收 1,000）",
+    incoming.driverLanguage === "ja" && "指定日語司機（安排到加收 1,000）",
     !Number.isFinite(priceQuote.estimatedPrice) && "需人工報價",
   ].filter(Boolean);
+  // 客人下單時的網站語言，後台寄確認信時預帶
+  if (typeof incoming.lang === "string" && ["zh", "en", "ja", "ko"].includes(incoming.lang)) order.lang = incoming.lang;
   if (picked.length) order.notes = "【估價選項】" + picked.join("、") + (order.notes ? "\n" + order.notes : "");
   const inFlightKey = deployContext + ":" + requestId;
   let booking = inFlight.get(inFlightKey);

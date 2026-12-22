@@ -27,6 +27,9 @@
 | Additional stop, detour 5–10 km | NT$400 per stop |
 | Additional stop, detour 10–15 km | NT$500 per stop |
 | Additional stop, detour over 15 km | NT$40 per km |
+| Travelling with a pet (in a carrier or held) | NT$200 per trip |
+| Oversized luggage or wheelchair | Free; we confirm the vehicle and switch to a van at van rates if needed |
+| English- or Japanese-speaking driver | NT$1,000 only if arranged; not guaranteed |
 
 Request add-ons when booking. For stops added during the trip, the driver and customer service confirm the charge using this table.
 
@@ -73,6 +76,7 @@ Out-of-area charter overtime is NT$400 per hour for a sedan and NT$600 for a van
 2. Provide a flight number for airport pickup so the driver can monitor arrival.
 3. Add a child safety seat when travelling with infants or young children.
 4. No smoking inside vehicles.
+5. The driver's name, plate number and phone number are sent by LINE, WhatsApp or email by 18:00 the day before the trip.
 
 ## 8. Delays and force majeure
 

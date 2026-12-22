@@ -112,12 +112,15 @@ function configureForm(form) {
     const charter = field("service_type").value === "charter";
     const pickup = field("service_type").value === "pickup";
     const flightHint = document.querySelector("#flight-arrival-hint");
-    flightHint.hidden = !pickup;
-    flightHint.textContent = fields.arrival;
+    if (flightHint) {
+      flightHint.hidden = !pickup;
+      flightHint.textContent = fields.arrival;
+    }
     const [, , , , , farthest, local, custom] = tripPolicy[locale()];
     for (const label of form.querySelectorAll("[data-price-label]")) {
       label.textContent = label.dataset.priceLabel === "charterDestination" ? farthest : fields[label.dataset.priceLabel];
     }
+    for (const option of form.querySelectorAll("[data-price-option]")) option.textContent = fields[option.dataset.priceOption];
     const packages = pricing.charter.packages.map(pkg => [pkg.vehicle, vehicleLabel(pkg.vehicle)]);
     const transfers = Object.keys(pricing.vehicleClasses).map(key => [key, vehicleLabel(key)]);
     fill("airport", Object.keys(airports).map(key => [key, airportLabel(key)]));

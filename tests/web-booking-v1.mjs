@@ -61,6 +61,26 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     }), context) };
   }
 
+  test("arrival bookings use the chosen airport as the pickup location", async () => {
+    const s = server();
+    const { pickup, ...noPickup } = sample;
+    const ok = await s.send({ ...noPickup, service_type: "pickup", airport: "TSA" });
+    assert.equal(ok.status, 201);
+    assert.equal(s.calls[0].pickup, "松山機場（TSA）");
+    const { flight, ...noFlight } = noPickup;
+    const bad = await s.send({ ...noFlight, service_type: "pickup", request_id: crypto.randomUUID() });
+    assert.equal(bad.status, 400);
+  });
+
+  test("pet adds NT$200; luggage and driver language go to the notes", async () => {
+    const s = server();
+    const ok = await s.send({ ...sample, airport: "TPE", region: "台北市中正區", vehicleClass: "small", pet: "yes", bigLuggage: "yes", driverLanguage: "ja" });
+    assert.equal(ok.status, 201);
+    const sent = s.calls[0];
+    assert.match(sent.price_breakdown, /寵物 200/);
+    assert.match(sent.notes, /寵物同行、大型行李或輪椅（請確認車型）、指定日語司機（安排到加收 1,000）/);
+  });
+
   test("sends the order to the GDA back office with pricing and Taiwan local time", async () => {
     const s = server();
     const fields = { airport: "TPE", region: "新北市金山區", vehicleClass: "small", childSeats: "2",
@@ -424,7 +444,7 @@ export async function runTests(root = new URL("../", import.meta.url)) {
         const line = p.get("booking-line");
         assert.equal(line.hidden, !visible.includes("line"));
         if (!line.hidden) {
-          assert.equal(new URL(line.href).searchParams.get("text"), "SLT-1a2b3c4d ");
+          assert.equal(decodeURIComponent(new URL(line.href).search.slice(1)), "SLT-1a2b3c4d "); // LINE 不認 text=，直接放訊息
           assert.match(line.href, /^https:\/\/line\.me\/R\/oaMessage\/@tsn7214q\//);
         }
         const statusLink = p.get("booking-status-link");
@@ -489,7 +509,7 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     const target = await mkdtemp(join(tmpdir(), "ccg-public-test-"));
     try {
       await buildPublic(fileURLToPath(root), target);
-      assert.equal((await readdir(target)).sort().join(","), "assets,index.html,llms.txt,robots.txt,sitemap.xml");
+      assert.equal((await readdir(target)).sort().join(","), "assets,confirm.html,index.html,llms.txt,robots.txt,sitemap.xml");
       const html = await readFile(join(target, "index.html"), "utf8");
       for (const locale of ["zh-TW", "en", "ja", "ko"]) assert.ok(html.includes('class="terms-language" lang="' + locale + '"'));
       assert.equal((html.match(/class="terms-language"/g) ?? []).length, 4);
