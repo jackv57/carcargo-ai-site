@@ -106,6 +106,11 @@ export default async (request: Request, context?: {
     if (normalized) form.set(key, normalized);
   }
 
+  // 接機：上車地點就是機場，由所選機場帶入
+  if (serviceType === "pickup" && !form.has("pickup")) {
+    const airport = typeof incoming.airport === "string" ? incoming.airport.trim() : "";
+    form.set("pickup", airport === "TSA" ? "松山機場（TSA）" : "桃園機場（TPE）");
+  }
   const missing = required.filter((key) => !form.has(key));
   if (missing.length) return json({ error: "invalid_fields", missing }, 400);
   if (serviceType === "charter" && (!/^\d{4}-\d{2}-\d{2}$/.test(form.get("charter_date") ?? "") ||

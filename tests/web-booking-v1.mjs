@@ -61,6 +61,17 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     }), context) };
   }
 
+  test("arrival bookings use the chosen airport as the pickup location", async () => {
+    const s = server();
+    const { pickup, ...noPickup } = sample;
+    const ok = await s.send({ ...noPickup, service_type: "pickup", airport: "TSA" });
+    assert.equal(ok.status, 201);
+    assert.equal(s.calls[0].pickup, "松山機場（TSA）");
+    const { flight, ...noFlight } = noPickup;
+    const bad = await s.send({ ...noFlight, service_type: "pickup", request_id: crypto.randomUUID() });
+    assert.equal(bad.status, 400);
+  });
+
   test("sends the order to the GDA back office with pricing and Taiwan local time", async () => {
     const s = server();
     const fields = { airport: "TPE", region: "新北市金山區", vehicleClass: "small", childSeats: "2",

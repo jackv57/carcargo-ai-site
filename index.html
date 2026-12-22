@@ -312,7 +312,7 @@
             <label for="booking-time" id="booking-time-label" data-i18n="f_time_dropoff">上車時間</label><input id="booking-time" type="datetime-local" name="datetime" required />
             <small id="booking-time-hint" data-i18n="f_time_dropoff_hint">請填希望司機來接您的時間（台灣時間）。</small>
             <div class="grid-2">
-              <div><label data-i18n="f_pickup">Pickup Location *</label><input type="text" name="pickup" required placeholder="Location/Airport" /></div>
+              <div id="pickup-location-field"><label data-i18n="f_pickup">Pickup Location *</label><input id="booking-pickup" type="text" name="pickup" required placeholder="Location/Airport" /></div>
               <div><label data-i18n="f_dropoff">Drop-off Location *</label><input type="text" name="dropoff" required placeholder="Location/Airport" /></div>
             </div>
           </div>
@@ -1075,6 +1075,12 @@
       charterFields.querySelector('input[name="charter_pickup"]').required = !airportRequired;
       // 送機填上車時間；接機填航班抵達時間
       const dropoff = serviceType === "dropoff";
+      // 接機的上車地點就是機場，不用客人填
+      const arrival = serviceType === "pickup";
+      const pickupInput = document.getElementById("booking-pickup");
+      document.getElementById("pickup-location-field").hidden = arrival;
+      pickupInput.disabled = arrival;
+      if (arrival) pickupInput.required = false;
       const timeKey = dropoff ? "f_time_dropoff" : "f_time_pickup";
       for (const [id, key] of [["booking-time-label", timeKey], ["booking-time-hint", timeKey + "_hint"]]) {
         const el = document.getElementById(id);
