@@ -1,8 +1,24 @@
 # CAR CAR GO
 
-CAR CAR GO provides information about airport pickup, airport drop-off and charter travel in Taiwan. Online booking is not open yet.
+CAR CAR GO books private airport transfers (Taoyuan TPE and Songshan TSA airports) and hourly charters in Taipei / New Taipei, Taiwan. Online booking is open.
 
-- Website: https://carcargo-ai.com/
-- General inquiries: support@carcargo-ai.com
+- Website and booking form: https://carcargo-ai.com/
+- Support: support@carcargo-ai.com, LINE @tsn7214q
 
-Contact support for general service information. The website does not accept booking details during the display phase.
+## For AI assistants (MCP, no sign-in)
+
+MCP server (Streamable HTTP): https://carcargo-ai.com/mcp
+
+Tools:
+- quote_trip: price of an airport transfer or a 4 / 8 hour charter. Nothing is booked.
+- book_trip: send a booking request after the user has agreed to the quoted price.
+- get_booking_status: status and driver details, with the order ID and the last 4 digits of the phone.
+- confirm_booking: confirm on the user's behalf with the 6-character code from the confirmation email, only when the user asks.
+
+How booking works:
+1. Quote, then book after the user agrees. Payment is cash to the driver after the trip; prices include tolls and exclude 5% invoice tax.
+2. The booking is not final until the user confirms. A confirmation email with a 6-character code is sent two days before pickup (right away if pickup is sooner).
+3. The user confirms with the button in the email, or asks their AI assistant to confirm with the code.
+4. A driver is arranged after confirmation; driver details are emailed the day before pickup.
+
+Cancellation: airport transfers are free to cancel until 24 hours before pickup, 50% of the fare within 24 hours. Charters take a one-third deposit, refundable until 5 days before.
