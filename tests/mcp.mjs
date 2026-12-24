@@ -110,7 +110,7 @@ await t("request cancellation emails a code and cancels nothing", async () => {
   assert.match(r.structuredContent.next, /Nothing is cancelled yet/);
   assert.equal(calls.length, 1); assert.equal(calls[0].rpc, "web_cancel_request");
   assert.match(calls[0].body.p_client_key, /^W[0-9a-f]{32}$/); assert.equal(calls[0].body.p_secret, "s");
-  for (const [error, re] of [["too_late", /less than 24 hours/], ["needs_staff", /staff/], ["not_found", /No booking/], ["rate_limited", /Too many/], ["closed", /already cancelled/]]) {
+  for (const [error, re] of [["too_late", /too close to pickup/], ["needs_staff", /staff/], ["not_found", /No booking/], ["rate_limited", /Too many/], ["closed", /already cancelled/]]) {
     gda = () => ({ ok: false, error });
     const x = await call("request_cancellation", { order_id: "SL-1a2b3c4d", phone_last4: "5678" });
     assert.equal(x.isError, true); assert.match(x.content[0].text, re);
@@ -127,7 +127,7 @@ await t("cancel booking with the code", async () => {
   const r = await call("cancel_booking", { order_id: "SL-1a2b3c4d", phone_last4: "5678", cancellation_code: "hfnbks" });
   assert.equal(r.structuredContent.state, "cancelled"); assert.match(r.structuredContent.next, /driver has been told/);
   assert.equal(calls[0].rpc, "web_cancel_confirm"); assert.equal(calls[0].body.p_code, "HFNBKS");
-  for (const [error, re] of [["invalid", /do not match/], ["locked", /request_cancellation/], ["too_late", /24 hours/]]) {
+  for (const [error, re] of [["invalid", /do not match/], ["locked", /request_cancellation/], ["too_late", /5 days/]]) {
     gda = () => ({ ok: false, error });
     assert.match((await call("cancel_booking", { order_id: "SL-1a2b3c4d", phone_last4: "5678", cancellation_code: "AAAAAA" })).content[0].text, re);
   }

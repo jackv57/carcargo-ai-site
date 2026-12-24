@@ -23,4 +23,4 @@ How booking works:
 3. The user confirms with the button in the email, or asks their AI assistant to confirm with the code.
 4. A driver is arranged after confirmation; driver details are emailed the day before pickup.
 
-Cancellation: airport transfers are free to cancel until 24 hours before pickup, 50% of the fare within 24 hours. Online (and by AI assistant) cancellation works only more than 24 hours before pickup; inside 24 hours, contact support. Charters take a one-third deposit, refundable until 5 days before.
+Cancellation: airport transfers are free to cancel until 24 hours before pickup, 50% of the fare within 24 hours. Online (and by AI assistant) cancellation works only more than 24 hours before pickup for airport transfers and more than 5 days before for charters; later than that, contact support. Charters take a one-third deposit, refundable until 5 days before.

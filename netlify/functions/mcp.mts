@@ -110,7 +110,7 @@ const tools = [
   {
     name: "request_cancellation",
     title: "Request a cancellation code",
-    description: "Start cancelling a CAR CAR GO booking: emails the passenger a 6-character cancellation code, valid for 30 minutes. Nothing is cancelled yet. Only call this when the user has asked to cancel. Online cancellation is free and only possible more than 24 hours before pickup; inside 24 hours the user must contact support@carcargo-ai.com (a 50% fee may apply). At most 3 codes per hour.",
+    description: "Start cancelling a CAR CAR GO booking: emails the passenger a 6-character cancellation code, valid for 30 minutes. Nothing is cancelled yet. Only call this when the user has asked to cancel. Online cancellation is free and only possible more than 24 hours before pickup for airport transfers, and more than 5 days before for charters; later than that, the user must contact support@carcargo-ai.com (a fee may apply). At most 3 codes per hour.",
     inputSchema: {
       type: "object",
       properties: {
@@ -142,7 +142,7 @@ const tools = [
 
 const instructions = "CAR CAR GO (carcargo-ai.com) books airport transfers (Taoyuan TPE, Songshan TSA) and hourly charters in Taipei. " +
   "Flow: quote_trip → user agrees → book_trip → the user receives a confirmation email two days before pickup → the user confirms (button in the email, or you call confirm_booking with the code when they ask) → a driver is assigned → driver details by email the day before. " +
-  "To cancel (free, more than 24 hours before pickup): request_cancellation → the user reads the code from their email → cancel_booking after the user explicitly agrees. Inside 24 hours, send the user to support@carcargo-ai.com. " +
+  "To cancel (free; airport transfers more than 24 hours before pickup, charters more than 5 days before): request_cancellation → the user reads the code from their email → cancel_booking after the user explicitly agrees. Later than that, send the user to support@carcargo-ai.com. " +
   "Prices are in TWD, include tolls, exclude 5% invoice tax; pay cash to the driver. Support: support@carcargo-ai.com.";
 
 function tripFields(a: Args) {
@@ -267,7 +267,7 @@ async function requestCancel(a: Args, ctx: Ctx, ip: string) {
     orderId: j.orderId ?? ref, codeSentTo: j.email, expiresInMinutes: j.expiresInMinutes ?? 30, freeCancelUntil: j.freeCancelUntil,
     next: "A cancellation code was emailed to " + j.email + ". Ask the user for it, repeat the trip to them, and call cancel_booking only after they say yes. Nothing is cancelled yet.",
   });
-  if (j.error === "too_late") return fail("Pickup is less than 24 hours away, so this booking cannot be cancelled online (a 50% fee may apply). " + cancelHelp);
+  if (j.error === "too_late") return fail("It is too close to pickup to cancel online (airport transfers: 24 hours before; charters: 5 days before). A fee may apply. " + cancelHelp);
   if (j.error === "closed") return fail(j.state === "completed" ? "This trip is already completed." : "This booking is already cancelled.");
   if (j.error === "needs_staff") return fail("This booking needs our staff to cancel it. " + cancelHelp);
   if (j.error === "not_found") return fail("No booking matches that order ID and phone digits. Bookings made with a CAR CAR GO account are cancelled from the account page.");
@@ -283,7 +283,7 @@ async function cancelBooking(a: Args, ctx: Ctx, ip: string) {
   if (j.ok === true && j.state === "cancelled") return done({ orderId: j.orderId ?? ref, state: "cancelled", cancelledAt: j.cancelledAt, next: "Cancelled, free of charge. Nothing to pay." + (j.hadDriver ? " The driver has been told." : "") });
   if (j.error === "invalid") return fail("The order ID, phone digits or cancellation code do not match, or the code has expired. Codes last 30 minutes; only the newest one works.");
   if (j.error === "locked") return fail("Too many wrong codes. Call request_cancellation for a new code.");
-  if (j.error === "too_late") return fail("Pickup is now less than 24 hours away, so this booking cannot be cancelled online. " + cancelHelp);
+  if (j.error === "too_late") return fail("It is now too close to pickup to cancel online (airport transfers: 24 hours before; charters: 5 days before). " + cancelHelp);
   if (j.error === "closed") return fail(j.state === "completed" ? "This trip is already completed." : "This booking is already cancelled.");
   if (j.error === "needs_staff") return fail("This booking needs our staff to cancel it. " + cancelHelp);
   if (j.error === "not_found") return fail("No booking matches that order ID and phone digits.");
