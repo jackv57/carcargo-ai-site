@@ -35,9 +35,9 @@ await t("path and initialize", async () => {
   assert.equal((await mcp(new Request("http://x/mcp"), ctx)).status, 405);
 });
 
-await t("tools/list has the four tools", async () => {
+await t("tools/list has the six tools", async () => {
   const r = await rpc("tools/list");
-  assert.deepEqual(r.body.result.tools.map(x => x.name), ["quote_trip", "book_trip", "get_booking_status", "confirm_booking"]);
+  assert.deepEqual(r.body.result.tools.map(x => x.name), ["quote_trip", "book_trip", "get_booking_status", "confirm_booking", "request_cancellation", "cancel_booking"]);
 });
 
 await t("quote matches the website price and books nothing", async () => {
@@ -102,10 +102,48 @@ await t("confirm by code", async () => {
   assert.equal((await call("confirm_booking", { order_id: "x", phone_last4: "5678", confirmation_code: "AAAAAA" })).isError, true);
 });
 
+await t("request cancellation emails a code and cancels nothing", async () => {
+  gda = () => ({ ok: true, orderId: "SL-1a2b3c4d", email: "t***@e***.jp", expiresInMinutes: 30, freeCancelUntil: "2027-01-08T23:00:00Z" });
+  const r = await call("request_cancellation", { order_id: "SL-1a2b3c4d", phone_last4: "5678" });
+  assert.equal(r.isError, false, JSON.stringify(r));
+  assert.equal(r.structuredContent.codeSentTo, "t***@e***.jp");
+  assert.match(r.structuredContent.next, /Nothing is cancelled yet/);
+  assert.equal(calls.length, 1); assert.equal(calls[0].rpc, "web_cancel_request");
+  assert.match(calls[0].body.p_client_key, /^W[0-9a-f]{32}$/); assert.equal(calls[0].body.p_secret, "s");
+  for (const [error, re] of [["too_late", /less than 24 hours/], ["needs_staff", /staff/], ["not_found", /No booking/], ["rate_limited", /Too many/], ["closed", /already cancelled/]]) {
+    gda = () => ({ ok: false, error });
+    const x = await call("request_cancellation", { order_id: "SL-1a2b3c4d", phone_last4: "5678" });
+    assert.equal(x.isError, true); assert.match(x.content[0].text, re);
+  }
+  gda = () => ({ ok: false });
+  assert.match((await call("request_cancellation", { order_id: "SL-1a2b3c4d", phone_last4: "5678" })).content[0].text, /not available/);
+  calls.length = 0;
+  assert.equal((await call("request_cancellation", { order_id: "nope", phone_last4: "5678" })).isError, true);
+  assert.equal(calls.length, 0);
+});
+
+await t("cancel booking with the code", async () => {
+  gda = () => ({ ok: true, state: "cancelled", orderId: "SL-1a2b3c4d", cancelledAt: "2027-01-01T00:00:00Z", hadDriver: true });
+  const r = await call("cancel_booking", { order_id: "SL-1a2b3c4d", phone_last4: "5678", cancellation_code: "hfnbks" });
+  assert.equal(r.structuredContent.state, "cancelled"); assert.match(r.structuredContent.next, /driver has been told/);
+  assert.equal(calls[0].rpc, "web_cancel_confirm"); assert.equal(calls[0].body.p_code, "HFNBKS");
+  for (const [error, re] of [["invalid", /do not match/], ["locked", /request_cancellation/], ["too_late", /24 hours/]]) {
+    gda = () => ({ ok: false, error });
+    assert.match((await call("cancel_booking", { order_id: "SL-1a2b3c4d", phone_last4: "5678", cancellation_code: "AAAAAA" })).content[0].text, re);
+  }
+  calls.length = 0;
+  assert.equal((await call("cancel_booking", { order_id: "SL-1a2b3c4d", phone_last4: "5678", cancellation_code: "AB" })).isError, true);
+  assert.equal(calls.length, 0);
+  const tool = (await rpc("tools/list")).body.result.tools.find(x => x.name === "cancel_booking");
+  assert.equal(tool.annotations.destructiveHint, true);
+});
+
 await t("production switch off blocks booking and confirmation", async () => {
   env.BOOKING_PRODUCTION_ENABLED = "false";
   assert.match((await call("book_trip", { ...trip, full_name: "A", email: "a@b.co", phone: "+886912345678", flight: "BR1", address: "x" })).content[0].text, /not available/);
   assert.match((await call("confirm_booking", { order_id: "SL-1a2b3c4d", phone_last4: "5678", confirmation_code: "AAAAAA" })).content[0].text, /not available/);
+  assert.match((await call("request_cancellation", { order_id: "SL-1a2b3c4d", phone_last4: "5678" })).content[0].text, /not available/);
+  assert.match((await call("cancel_booking", { order_id: "SL-1a2b3c4d", phone_last4: "5678", cancellation_code: "AAAAAA" })).content[0].text, /not available/);
   assert.equal(calls.length, 0);
   env.BOOKING_PRODUCTION_ENABLED = "true";
 });

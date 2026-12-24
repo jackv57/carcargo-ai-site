@@ -107,10 +107,42 @@ const tools = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
+  {
+    name: "request_cancellation",
+    title: "Request a cancellation code",
+    description: "Start cancelling a CAR CAR GO booking: emails the passenger a 6-character cancellation code, valid for 30 minutes. Nothing is cancelled yet. Only call this when the user has asked to cancel. Online cancellation is free and only possible more than 24 hours before pickup; inside 24 hours the user must contact support@carcargo-ai.com (a 50% fee may apply). At most 3 codes per hour.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        order_id: { type: "string", description: "Order ID, e.g. SL-1a2b3c4d" },
+        phone_last4: { type: "string", description: "Last 4 digits of the phone used for the booking" },
+      },
+      required: ["order_id", "phone_last4"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "cancel_booking",
+    title: "Cancel a booking",
+    description: "Cancel a CAR CAR GO booking with the 6-character code from the cancellation email (see request_cancellation). This cannot be undone: before calling, repeat the order ID, date and route to the user and get an explicit yes. Five wrong codes lock the code; request a new one.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        order_id: { type: "string", description: "Order ID, e.g. SL-1a2b3c4d" },
+        phone_last4: { type: "string", description: "Last 4 digits of the phone used for the booking" },
+        cancellation_code: { type: "string", description: "6-character code from the cancellation email" },
+      },
+      required: ["order_id", "phone_last4", "cancellation_code"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
 ];
 
 const instructions = "CAR CAR GO (carcargo-ai.com) books airport transfers (Taoyuan TPE, Songshan TSA) and hourly charters in Taipei. " +
   "Flow: quote_trip → user agrees → book_trip → the user receives a confirmation email two days before pickup → the user confirms (button in the email, or you call confirm_booking with the code when they ask) → a driver is assigned → driver details by email the day before. " +
+  "To cancel (free, more than 24 hours before pickup): request_cancellation → the user reads the code from their email → cancel_booking after the user explicitly agrees. Inside 24 hours, send the user to support@carcargo-ai.com. " +
   "Prices are in TWD, include tolls, exclude 5% invoice tax; pay cash to the driver. Support: support@carcargo-ai.com.";
 
 function tripFields(a: Args) {
@@ -201,6 +233,64 @@ async function status(a: Args, ctx: Ctx, ip: string) {
   return fail("Booking lookup is not available right now.");
 }
 
+const UNAVAILABLE = Symbol("unavailable");
+// 呼叫 GDA 的匿名 RPC。與查單、確認頁共用同一個匿名代碼與失敗上限；後台看不到 IP 本身。
+async function gdaRpc(ctx: Ctx, ip: string, fn: string, args: Record<string, string>): Promise<any> {
+  const deployContext = ctx.deploy?.context;
+  const preview = deployContext === "deploy-preview";
+  if ((!preview && deployContext !== "production") || (!preview && Netlify.env.get("BOOKING_PRODUCTION_ENABLED") !== "true")) return UNAVAILABLE;
+  const base = Netlify.env.get("GDA_SUPABASE_URL")?.trim() ?? "";
+  const key = Netlify.env.get("GDA_SUPABASE_KEY")?.trim() ?? "";
+  const secret = (Netlify.env.get("GDA_WEB_SECRET") ?? "").trim();
+  if (!gdaHost.test(base) || !key || !secret) return UNAVAILABLE;
+  const clientKey = "W" + createHash("sha256").update(secret + "|lookup|" + ip, "utf8").digest("hex").slice(0, 32);
+  try {
+    const response = await fetch(base + "/rest/v1/rpc/" + fn, {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: key },
+      body: JSON.stringify({ p_secret: secret, p_client_key: clientKey, ...args }),
+      redirect: "error", signal: AbortSignal.timeout(10_000),
+    });
+    return response.status === 200 ? await response.json() : {};
+  } catch {
+    return UNAVAILABLE;
+  }
+}
+
+const cancelHelp = "Please email support@carcargo-ai.com or message LINE @tsn7214q.";
+
+async function requestCancel(a: Args, ctx: Ctx, ip: string) {
+  const ref = str(a.order_id, 20), last4 = str(a.phone_last4, 4);
+  if (!refPattern.test(ref) || !/^\d{4}$/.test(last4)) return fail("order_id and phone_last4 (4 digits) are required.");
+  const j = await gdaRpc(ctx, ip, "web_cancel_request", { p_ref: ref, p_phone_last4: last4 });
+  if (j === UNAVAILABLE) return fail("Online cancellation is not available right now. " + cancelHelp);
+  if (j.ok === true) return done({
+    orderId: j.orderId ?? ref, codeSentTo: j.email, expiresInMinutes: j.expiresInMinutes ?? 30, freeCancelUntil: j.freeCancelUntil,
+    next: "A cancellation code was emailed to " + j.email + ". Ask the user for it, repeat the trip to them, and call cancel_booking only after they say yes. Nothing is cancelled yet.",
+  });
+  if (j.error === "too_late") return fail("Pickup is less than 24 hours away, so this booking cannot be cancelled online (a 50% fee may apply). " + cancelHelp);
+  if (j.error === "closed") return fail(j.state === "completed" ? "This trip is already completed." : "This booking is already cancelled.");
+  if (j.error === "needs_staff") return fail("This booking needs our staff to cancel it. " + cancelHelp);
+  if (j.error === "not_found") return fail("No booking matches that order ID and phone digits. Bookings made with a CAR CAR GO account are cancelled from the account page.");
+  if (j.error === "rate_limited") return fail("Too many cancellation codes or attempts. Please wait an hour, or contact support. " + cancelHelp);
+  return fail("Online cancellation is not available right now. " + cancelHelp);
+}
+
+async function cancelBooking(a: Args, ctx: Ctx, ip: string) {
+  const ref = str(a.order_id, 20), last4 = str(a.phone_last4, 4), code = str(a.cancellation_code, 10).toUpperCase();
+  if (!refPattern.test(ref) || !/^\d{4}$/.test(last4) || !/^[A-Z0-9]{6}$/.test(code)) return fail("order_id, phone_last4 (4 digits) and the 6-character cancellation_code are required.");
+  const j = await gdaRpc(ctx, ip, "web_cancel_confirm", { p_ref: ref, p_phone_last4: last4, p_code: code });
+  if (j === UNAVAILABLE) return fail("Online cancellation is not available right now. " + cancelHelp);
+  if (j.ok === true && j.state === "cancelled") return done({ orderId: j.orderId ?? ref, state: "cancelled", cancelledAt: j.cancelledAt, next: "Cancelled, free of charge. Nothing to pay." + (j.hadDriver ? " The driver has been told." : "") });
+  if (j.error === "invalid") return fail("The order ID, phone digits or cancellation code do not match, or the code has expired. Codes last 30 minutes; only the newest one works.");
+  if (j.error === "locked") return fail("Too many wrong codes. Call request_cancellation for a new code.");
+  if (j.error === "too_late") return fail("Pickup is now less than 24 hours away, so this booking cannot be cancelled online. " + cancelHelp);
+  if (j.error === "closed") return fail(j.state === "completed" ? "This trip is already completed." : "This booking is already cancelled.");
+  if (j.error === "needs_staff") return fail("This booking needs our staff to cancel it. " + cancelHelp);
+  if (j.error === "not_found") return fail("No booking matches that order ID and phone digits.");
+  if (j.error === "rate_limited") return fail("Too many attempts. Please try again later. " + cancelHelp);
+  return fail("Online cancellation is not available right now. " + cancelHelp);
+}
+
 async function confirm(a: Args, ctx: Ctx, ip: string) {
   const ref = str(a.order_id, 20), last4 = str(a.phone_last4, 4), code = str(a.confirmation_code, 10).toUpperCase();
   if (!refPattern.test(ref) || !/^\d{4}$/.test(last4) || !/^[A-Z0-9]{6}$/.test(code)) return fail("order_id, phone_last4 (4 digits) and the 6-character confirmation_code are required.");
@@ -267,6 +357,8 @@ async function handle(msg: any, ctx: Ctx, ip: string) {
       if (name === "book_trip") return ok(await book(args, ctx, ip));
       if (name === "get_booking_status") return ok(await status(args, ctx, ip));
       if (name === "confirm_booking") return ok(await confirm(args, ctx, ip));
+      if (name === "request_cancellation") return ok(await requestCancel(args, ctx, ip));
+      if (name === "cancel_booking") return ok(await cancelBooking(args, ctx, ip));
       return err(-32602, "Unknown tool: " + String(name));
     }
     default: return err(-32601, "Method not found");
