@@ -43,6 +43,9 @@ async function sendToGda(base: string, key: string, secret: string, order: Recor
       const code = reply.duplicate === true ? 200 : 201;
       return json({ code, status: "recorded", request_id: requestId, order_id: reply.orderId }, code);
     }
+    if (reply?.ok === false && reply.error === "rate_limited") {
+      return json({ error: "rate_limited", request_id: requestId }, 429);
+    }
     if (reply?.ok === false && reply.error === "conflict") {
       return json({ code: 409, status: "conflict", request_id: requestId, order_id: "" }, 409);
     }
@@ -190,6 +193,8 @@ export default async (request: Request, context?: {
   ].filter(Boolean);
   // 客人下單時的網站語言，後台寄確認信時預帶
   if (typeof incoming.lang === "string" && ["zh", "en", "ja", "ko"].includes(incoming.lang)) order.lang = incoming.lang;
+  // 客人的 AI 助理透過 /mcp 下單時帶 channel=mcp，後台會標成「AI 訂單」
+  if (incoming.channel === "mcp") order.channel = "mcp";
   if (picked.length) order.notes = "【估價選項】" + picked.join("、") + (order.notes ? "\n" + order.notes : "");
   const inFlightKey = deployContext + ":" + requestId;
   let booking = inFlight.get(inFlightKey);
