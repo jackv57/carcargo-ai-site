@@ -14,6 +14,8 @@ Tools:
 - book_trip: send a booking request after the user has agreed to the quoted price.
 - get_booking_status: status and driver details, with the order ID and the last 4 digits of the phone.
 - confirm_booking: confirm on the user's behalf with the 6-character code from the confirmation email, only when the user asks.
+- request_cancellation: email the passenger a 6-character cancellation code (valid 30 minutes). Nothing is cancelled yet.
+- cancel_booking: cancel with that code, only after repeating the trip to the user and getting an explicit yes. Cannot be undone.
 
 How booking works:
 1. Quote, then book after the user agrees. Payment is cash to the driver after the trip; prices include tolls and exclude 5% invoice tax.
@@ -21,4 +23,4 @@ How booking works:
 3. The user confirms with the button in the email, or asks their AI assistant to confirm with the code.
 4. A driver is arranged after confirmation; driver details are emailed the day before pickup.
 
-Cancellation: airport transfers are free to cancel until 24 hours before pickup, 50% of the fare within 24 hours. Charters take a one-third deposit, refundable until 5 days before.
+Cancellation: airport transfers are free to cancel until 24 hours before pickup, 50% of the fare within 24 hours. Online (and by AI assistant) cancellation works only more than 24 hours before pickup for airport transfers and more than 5 days before for charters; later than that, contact support. Charters take a one-third deposit, refundable until 5 days before.
