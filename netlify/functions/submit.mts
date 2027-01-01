@@ -7,7 +7,7 @@ declare const Netlify: {
 };
 
 const requiredBaseFields = ["service_type", "full_name", "email", "contact", "contact_preference"];
-const requiredAirportFields = ["flight", "datetime", "pickup", "dropoff"];
+const requiredAirportFields = ["datetime", "pickup", "dropoff"];
 const requiredCharterFields = ["charter_date", "charter_time", "hours", "areas"];
 const allowedServiceTypes = new Set(["dropoff", "pickup", "charter"]);
 const allowedContactMethods = new Set(["line", "whatsapp", "wechat", "kakaotalk", "email", "phone"]);
@@ -102,10 +102,12 @@ export default async (request: Request, context?: {
   const required = [
     ...requiredBaseFields,
     ...(serviceType === "charter" ? requiredCharterFields : requiredAirportFields),
+    ...(serviceType === "pickup" ? ["flight"] : []),
   ];
   const form = new URLSearchParams();
   const optional = ["whatsapp", "passengers", "luggage", "notes"];
   if (serviceType === "charter") optional.push("pickup");
+  if (serviceType === "dropoff") optional.push("flight");
   for (const key of [...required, ...optional]) {
     const value = incoming[serviceType === "charter" && key === "pickup" ? "charter_pickup" : key];
     if (value === undefined) continue;
@@ -113,6 +115,8 @@ export default async (request: Request, context?: {
     const normalized = value.replace(/\r\n?/g, "\n").normalize("NFC").trim();
     if (normalized) form.set(key, normalized);
   }
+  // 送機的航班可不填；客人填「-」就當沒填
+  if (serviceType === "dropoff" && !/[\p{L}\p{N}]/u.test(form.get("flight") ?? "")) form.delete("flight");
 
   // 接機：上車地點就是機場，由所選機場帶入
   if (serviceType === "pickup" && !form.has("pickup")) {

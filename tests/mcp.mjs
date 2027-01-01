@@ -81,8 +81,8 @@ await t("book errors are explained", async () => {
   const sent = calls.length;
   const dash = await call("book_trip", { ...trip, full_name: "A", email: "a@b.co", phone: "+886912345678", flight: "BR198", address: "-" });
   assert.match(dash.content[0].text, /address is missing or unclear/); assert.equal(calls.length, sent);
-  const nf = await call("book_trip", { ...trip, full_name: "A", email: "a@b.co", phone: "+886912345678", address: "Hotel" });
-  assert.match(nf.content[0].text, /flight is required/);
+  const nf = await call("book_trip", { ...trip, service_type: "pickup", full_name: "A", email: "a@b.co", phone: "+886912345678", address: "Hotel" });
+  assert.match(nf.content[0].text, /flight is required for airport pickups/);
   assert.equal((await call("book_trip", { ...trip, full_name: "A", email: "bad", phone: "+886912345678", flight: "BR1", address: "Hotel" })).isError, true);
 });
 

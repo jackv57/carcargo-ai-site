@@ -72,6 +72,16 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     assert.equal(bad.status, 400);
   });
 
+  test("a drop-off may leave the flight out; a pickup may not", async () => {
+    const s = server();
+    const { flight, ...noFlight } = { ...sample, service_type: "dropoff", pickup: "Grand Hyatt Taipei", dropoff: "桃園機場（TPE）", airport: "TPE" };
+    assert.equal((await s.send({ ...noFlight, request_id: crypto.randomUUID() })).status, 201);
+    assert.equal((await s.send({ ...noFlight, flight: "", request_id: crypto.randomUUID() })).status, 201);
+    assert.equal((await s.send({ ...noFlight, flight: "-", request_id: crypto.randomUUID() })).status, 201);
+    assert.equal(s.calls.length, 3);
+    for (const call of s.calls) assert.ok(!call.flight);
+  });
+
   test("ad bookings and empty addresses are refused; real customers with links are not", async () => {
     const s = server();
     const from = { ...sample, service_type: "dropoff", pickup: "Grand Hyatt Taipei", dropoff: "桃園機場（TPE）", airport: "TPE" };

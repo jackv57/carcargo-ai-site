@@ -65,7 +65,7 @@ const tools = [
         full_name: { type: "string", description: "Passenger name" },
         email: { type: "string", description: "Passenger email: the confirmation request and driver details are sent here" },
         phone: { type: "string", description: "Passenger phone with country code, e.g. +81 90 1234 5678" },
-        flight: { type: "string", description: "Flight number (required for airport trips)" },
+        flight: { type: "string", description: "Flight number. Required for airport pickups. Optional for drop-offs: ask for it once, because it helps the driver plan the timing, but book without it if the user has none." },
         address: { type: "string", description: "Hotel or full street address: where to pick up (drop-off and charter) or where to drop off (pickup)" },
         charter_plan: { type: "string", description: "Charter only: places the user wants to visit" },
         notes: { type: "string", description: "Anything else the driver should know" },
@@ -185,7 +185,7 @@ async function book(a: Args, ctx: Ctx, ip: string) {
   if ("error" in t) return fail(t.error);
   const address = str(a.address, 300), flight = str(a.flight, 20);
   if (!address) return fail("address is required");
-  if (t.service !== "charter" && !flight) return fail("flight is required for airport trips");
+  if (t.service === "pickup" && !flight) return fail("flight is required for airport pickups");
   const airportName = t.airport === "TSA" ? "松山機場（TSA）" : "桃園機場（TPE）";
   const lang = ["en", "zh", "ja", "ko"].includes(str(a.lang, 2)) ? str(a.lang, 2) : "en";
   const body: Record<string, string> = {

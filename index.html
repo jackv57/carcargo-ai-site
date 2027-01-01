@@ -308,7 +308,8 @@
           <h4 style="margin-top: 20px; margin-bottom: 20px; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;" data-i18n="sec_trip">Trip Details</h4>
           
           <div id="airport-fields">
-            <label data-i18n="f_flight">Flight Number</label><input type="text" name="flight" required placeholder="AA123" />
+            <label for="booking-flight" id="booking-flight-label" data-i18n="f_flight_optional">航班編號（選填）</label><input id="booking-flight" type="text" name="flight" aria-describedby="booking-flight-hint" placeholder="AA123" />
+            <small id="booking-flight-hint" data-i18n="f_flight_hint">填了航班，司機更能掌握接送時間。</small>
             <label for="booking-time" id="booking-time-label" data-i18n="f_time_dropoff">上車時間</label><input id="booking-time" type="datetime-local" name="datetime" required />
             <small id="booking-time-hint" data-i18n="f_time_dropoff_hint">請填希望司機來接您的時間（台灣時間）。</small>
             <div class="grid-2">
@@ -586,6 +587,8 @@
         f_contact: "聯絡電話 *",
         sec_trip: "行程資訊",
         f_flight: "航班編號",
+        f_flight_optional: "航班編號（選填）",
+        f_flight_hint: "填了航班，司機更能掌握接送時間。",
         f_time_dropoff: "上車時間",
         f_time_dropoff_hint: "請填希望司機來接您的時間（台灣時間），建議比起飛時間早 2 小時以上。",
         f_time_pickup: "航班抵達時間",
@@ -723,6 +726,8 @@
         f_contact: "Phone *",
         sec_trip: "Trip Details",
         f_flight: "Flight No.",
+        f_flight_optional: "Flight No. (optional)",
+        f_flight_hint: "Adding it helps your driver plan the right timing.",
         f_time_dropoff: "Pickup time",
         f_time_dropoff_hint: "When the driver should pick you up (Taiwan time). We suggest at least 2 hours before departure.",
         f_time_pickup: "Flight arrival time",
@@ -860,6 +865,8 @@
         f_contact: "電話番号 *",
         sec_trip: "行程",
         f_flight: "便名",
+        f_flight_optional: "便名（任意）",
+        f_flight_hint: "ご入力いただくと、運転手がお迎えの時間を把握しやすくなります。",
         f_time_dropoff: "お迎え時刻",
         f_time_dropoff_hint: "運転手がお迎えに伺う時刻（台湾時間）。出発の2時間以上前をおすすめします。",
         f_time_pickup: "到着時刻",
@@ -997,6 +1004,8 @@
         f_contact: "연락처 *",
         sec_trip: "일정",
         f_flight: "편명",
+        f_flight_optional: "편명 (선택)",
+        f_flight_hint: "입력하시면 기사가 픽업 시간을 맞추기 쉽습니다.",
         f_time_dropoff: "픽업 시간",
         f_time_dropoff_hint: "기사가 모시러 갈 시간(대만 시간)입니다. 출발 2시간 전 이상을 권장합니다.",
         f_time_pickup: "도착 시간",
@@ -1086,6 +1095,12 @@
       charterFields.querySelector('input[name="charter_pickup"]').required = !airportRequired;
       // 送機填上車時間；接機填航班抵達時間
       const dropoff = serviceType === "dropoff";
+      // 送機的航班可不填；接機要靠航班抓抵達時間，所以必填
+      document.getElementById("booking-flight").required = serviceType === "pickup";
+      document.getElementById("booking-flight-hint").hidden = !dropoff;
+      const flightLabel = document.getElementById("booking-flight-label");
+      flightLabel.dataset.i18n = dropoff ? "f_flight_optional" : "f_flight";
+      flightLabel.textContent = T[currentLang][flightLabel.dataset.i18n];
       // 接機的上車地點就是機場，不用客人填
       const arrival = serviceType === "pickup";
       const pickupInput = document.getElementById("booking-pickup");
