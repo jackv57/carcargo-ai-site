@@ -627,6 +627,8 @@
         succ_mail: "Email 聯繫",
         submitting: "送出中…",
         invalid_fields: "請檢查聯絡電話、Email 及必填欄位。",
+        unclear_address: "請填寫完整的上車與下車地點，例如飯店名稱或地址。",
+        looks_like_ad: "這個表單只接受訂車。如果是其他事情，請來信 support@carcargo-ai.com。",
         delivery_unknown: "無法確認送單結果。請使用相同資料重試，或聯繫客服。",
         request_conflict: "此請求的資料與先前送出的內容衝突，請聯繫客服查詢。",
         retry_blocked: "上一筆送單結果尚未確認。請使用原始資料重試，或聯繫客服。",
@@ -762,6 +764,8 @@
         succ_mail: "Contact us by email",
         submitting: "Submitting…",
         invalid_fields: "Check the phone numbers, email and required fields.",
+        unclear_address: "Enter the full pick-up and drop-off places, such as a hotel name or street address.",
+        looks_like_ad: "This form is only for ride bookings. For anything else, email support@carcargo-ai.com.",
         delivery_unknown: "We could not confirm delivery. Retry with the same details or contact support.",
         request_conflict: "These details conflict with an earlier submission for this request. Please contact support.",
         retry_blocked: "The previous submission is unresolved. Retry with the original details or contact support.",
@@ -897,6 +901,8 @@
         succ_mail: "メールで問い合わせる",
         submitting: "送信中…",
         invalid_fields: "電話番号、メールアドレス、必須項目をご確認ください。",
+        unclear_address: "乗車場所と降車場所を、ホテル名や住所などで具体的に入力してください。",
+        looks_like_ad: "このフォームは配車予約専用です。その他のご用件は support@carcargo-ai.com までメールでご連絡ください。",
         delivery_unknown: "送信結果を確認できませんでした。同じ内容で再試行するか、お問い合わせください。",
         request_conflict: "以前に送信した内容と一致しません。サポートにお問い合わせください。",
         retry_blocked: "前回の送信結果が未確認です。元の内容で再試行するか、お問い合わせください。",
@@ -1032,6 +1038,8 @@
         succ_mail: "이메일로 문의",
         submitting: "전송 중…",
         invalid_fields: "전화번호, 이메일 및 필수 항목을 확인해 주세요.",
+        unclear_address: "승차 장소와 하차 장소를 호텔 이름이나 주소 등으로 정확히 입력해 주세요.",
+        looks_like_ad: "이 양식은 차량 예약 전용입니다. 다른 문의는 support@carcargo-ai.com으로 이메일을 보내 주세요.",
         delivery_unknown: "전송 결과를 확인할 수 없습니다. 같은 정보로 다시 시도하거나 고객센터에 문의해 주세요.",
         request_conflict: "이 요청의 이전 제출 내용과 일치하지 않습니다. 고객센터에 문의해 주세요.",
         retry_blocked: "이전 제출 결과가 확인되지 않았습니다. 처음과 같은 정보로 다시 시도하거나 고객센터에 문의해 주세요.",
@@ -1285,7 +1293,7 @@
         } else if (conflict) {
           showReference(requestId);
           errorMessage.dataset.i18n = "request_conflict";
-        } else if (receipt?.error === "invalid_fields" || receipt?.error === "payload_too_large" ||
+        } else if (["invalid_fields", "unclear_address", "looks_like_ad"].includes(receipt?.error) || receipt?.error === "payload_too_large" ||
                    receipt?.error === "booking_unavailable") {
           // Only discard the pending guard if this attempt was never sent to Make.
           if ([400, 413, 415, 503].includes(code)) {

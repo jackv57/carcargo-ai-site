@@ -76,11 +76,14 @@ await t("pickup puts the airport first; charter uses charter fields", async () =
 
 await t("book errors are explained", async () => {
   gda = () => ({ ok: false, error: "rate_limited" });
-  const r = await call("book_trip", { ...trip, full_name: "A", email: "a@b.co", phone: "+886912345678", flight: "BR198", address: "x" });
+  const r = await call("book_trip", { ...trip, full_name: "A", email: "a@b.co", phone: "+886912345678", flight: "BR198", address: "Hotel" });
   assert.equal(r.isError, true); assert.match(r.content[0].text, /Too many bookings/);
-  const nf = await call("book_trip", { ...trip, full_name: "A", email: "a@b.co", phone: "+886912345678", address: "x" });
+  const sent = calls.length;
+  const dash = await call("book_trip", { ...trip, full_name: "A", email: "a@b.co", phone: "+886912345678", flight: "BR198", address: "-" });
+  assert.match(dash.content[0].text, /address is missing or unclear/); assert.equal(calls.length, sent);
+  const nf = await call("book_trip", { ...trip, full_name: "A", email: "a@b.co", phone: "+886912345678", address: "Hotel" });
   assert.match(nf.content[0].text, /flight is required/);
-  assert.equal((await call("book_trip", { ...trip, full_name: "A", email: "bad", phone: "+886912345678", flight: "BR1", address: "x" })).isError, true);
+  assert.equal((await call("book_trip", { ...trip, full_name: "A", email: "bad", phone: "+886912345678", flight: "BR1", address: "Hotel" })).isError, true);
 });
 
 await t("status goes through lookup", async () => {
@@ -140,7 +143,7 @@ await t("cancel booking with the code", async () => {
 
 await t("production switch off blocks booking and confirmation", async () => {
   env.BOOKING_PRODUCTION_ENABLED = "false";
-  assert.match((await call("book_trip", { ...trip, full_name: "A", email: "a@b.co", phone: "+886912345678", flight: "BR1", address: "x" })).content[0].text, /not available/);
+  assert.match((await call("book_trip", { ...trip, full_name: "A", email: "a@b.co", phone: "+886912345678", flight: "BR1", address: "Hotel" })).content[0].text, /not available/);
   assert.match((await call("confirm_booking", { order_id: "SL-1a2b3c4d", phone_last4: "5678", confirmation_code: "AAAAAA" })).content[0].text, /not available/);
   assert.match((await call("request_cancellation", { order_id: "SL-1a2b3c4d", phone_last4: "5678" })).content[0].text, /not available/);
   assert.match((await call("cancel_booking", { order_id: "SL-1a2b3c4d", phone_last4: "5678", cancellation_code: "AAAAAA" })).content[0].text, /not available/);

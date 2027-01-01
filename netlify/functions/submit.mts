@@ -20,6 +20,11 @@ function validPhone(value: string) {
   return /^\+?[0-9][0-9 ().-]*$/.test(value) && /^\+?\d{7,15}$/.test(value.replace(/[ ().-]/g, ""));
 }
 
+// 擋廣告假單：只認「地址沒有內容」和「推銷用語＋外部連結」，客人寫飯店網址或地圖連結不受影響
+const realText = (value: string) => (value.match(/[\p{L}\p{N}]/gu) ?? []).length >= 2 && !/^(n\/?a|none|null|x+)$/i.test(value);
+const linkOrEmail = /https?:\/\/|www\.|[^\s@]+@[^\s@]+\.[a-z]{2,}|\b[a-z0-9-]+\.(?:com|org|net|info|biz|online|site|shop|xyz|top|io|co)\b/i;
+const salesPitch = /(?:add|list|feature|promote|advertis\w*|grow) your (?:business|company|website|hotel|service)|(?:business|free) listing|travel catalogue|no commission|reply ["“”']?yes|\bseo\b|backlinks?|guest post|web ?site (?:design|traffic|ranking)|rank(?:ing)? on google|免費刊登|網站優化|提升排名|代操廣告/i;
+
 // GDA 後台（Supabase）的網站收單入口。成功後由後台的觸發器通知調度，這裡不另外通知。
 const gdaHost = /^https:\/\/[a-z0-9]{20}\.supabase\.co$/;
 const gdaOrderId = /^SLT?-[0-9a-f]{8}$/;
@@ -122,6 +127,17 @@ export default async (request: Request, context?: {
   }
   if (serviceType !== "charter" && !/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(form.get("datetime") ?? "")) {
     return json({ error: "invalid_fields" }, 400);
+  }
+
+  if (!/[\p{L}\p{N}]/u.test(form.get("full_name") ?? "")) return json({ error: "invalid_fields", missing: ["full_name"] }, 400);
+  if (serviceType !== "charter") {
+    const vague = ["pickup", "dropoff"].filter((key) => !realText(form.get(key) ?? ""));
+    if (vague.length) return json({ error: "unclear_address", missing: vague }, 400);
+  }
+  const written = ["full_name", "pickup", "dropoff", "areas", "notes"].map((key) => form.get(key) ?? "").join("\n");
+  if (salesPitch.test(written) && linkOrEmail.test(written)) {
+    console.warn("booking_looks_like_ad");
+    return json({ error: "looks_like_ad" }, 400);
   }
 
   const whatsapp = form.get("whatsapp");

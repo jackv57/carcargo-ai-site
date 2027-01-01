@@ -216,6 +216,8 @@ async function book(a: Args, ctx: Ctx, ip: string) {
   }
   if (r.status === 429 || j.error === "rate_limited") return fail("Too many bookings from this email or phone in the last hour. Please try again later or email support@carcargo-ai.com.");
   if (j.error === "invalid_fields") return fail("Some details are missing or invalid" + (Array.isArray(j.missing) ? ": " + j.missing.join(", ") : "") + ". Check the email, the phone (with country code) and the date.");
+  if (j.error === "unclear_address") return fail("The address is missing or unclear. Ask the user for the hotel name or full street address.");
+  if (j.error === "looks_like_ad") return fail("This form is only for ride bookings, so messages that promote a service are not accepted. For anything else, email support@carcargo-ai.com.");
   if (j.error === "booking_unavailable") return fail("Online booking is not available right now. Please email support@carcargo-ai.com.");
   return fail("The booking could not be confirmed as received. Do not book again yet; check with get_booking_status later or email support@carcargo-ai.com.");
 }

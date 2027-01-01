@@ -72,6 +72,26 @@ export async function runTests(root = new URL("../", import.meta.url)) {
     assert.equal(bad.status, 400);
   });
 
+  test("ad bookings and empty addresses are refused; real customers with links are not", async () => {
+    const s = server();
+    const from = { ...sample, service_type: "dropoff", pickup: "Grand Hyatt Taipei", dropoff: "桃園機場（TPE）", airport: "TPE" };
+    const send = async extra => { const r = await s.send({ ...from, ...extra, request_id: crypto.randomUUID() }); return [r.status, (await r.json()).error]; };
+    const ad = 'We have a travel catalogue called Tourist, and we would like to add your business. Just reply "yes" to a@example.org';
+    assert.deepEqual(await send({ pickup: "-", dropoff: "-", flight: "-", notes: ad }), [400, "unclear_address"]);
+    for (const pickup of ["-", "...", "N/A", "？"]) assert.deepEqual(await send({ pickup }), [400, "unclear_address"]);
+    assert.deepEqual(await send({ notes: ad }), [400, "looks_like_ad"]);
+    assert.deepEqual(await send({ notes: "We do SEO, see cheap-rank.com" }), [400, "looks_like_ad"]);
+    assert.equal(s.calls.length, 0);
+    for (const extra of [
+      { pickup: "西門" }, { pickup: "101" }, { pickup: "ホテル" }, { flight: "-" },
+      { notes: "Hotel map: https://maps.app.goo.gl/abc123" },
+      { notes: "My email is mia@gmail.com, we are on a business trip" },
+      { notes: "Can you add one more stop? Booking: https://www.booking.com/hotel/tw/x.html" },
+      { notes: "No commission please, cash to driver" },
+      { full_name: "王" + "明", notes: "公司網站 www.acme.com.tw 有地址" },
+    ]) assert.equal((await send(extra))[0], 201, JSON.stringify(extra));
+  });
+
   test("pet adds NT$200; luggage and driver language go to the notes", async () => {
     const s = server();
     const ok = await s.send({ ...sample, airport: "TPE", region: "台北市中正區", vehicleClass: "small", pet: "yes", bigLuggage: "yes", driverLanguage: "ja" });
